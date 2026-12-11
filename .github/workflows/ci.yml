@@ -1,0 +1,46 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - run: npm ci --no-fund
+      - name: Lint, format and types
+        run: npm run lint && npm run format:check && npm run typecheck
+      - name: Tests with coverage
+        run: npm run coverage
+      - name: Job summary
+        if: always()
+        run: node scripts/ci-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - name: Forge app build and manifest
+        run: npm run build && npm run manifest
+      - name: Public replay build
+        run: npm run build:replay
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests with axe
+        run: npm run test:browser
+        env:
+          CI: "true"
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build -t the-pit .
+      - name: Start the image and call it
+        run: |
+          docker run -d --name pit -p 127.0.0.1:8080:8080 the-pit
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/ | grep -q "The Pit"
+          curl -fsS -o /dev/null http://127.0.0.1:8080/og.png
+          docker inspect --format '{{.State.Health.Status}}' pit
