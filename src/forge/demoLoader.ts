@@ -36,6 +36,7 @@ export const STEPS = [
   "Moving work into sprints",
   "Setting statuses and flags",
   "Hiring the demo team and replaying ten days of trading",
+  "Chalking the odds onto the work items",
 ] as const;
 
 const KEY = "demo:state";
@@ -97,7 +98,11 @@ export async function demoStart(projectKey: string) {
  * Runs the next step, or the next slice of a long one. Returns the state; `step === STEPS.length`
  * means done. A step that runs out of time keeps its number and its cursor, and the screen calls again.
  */
-export async function demoStep(store: StorePort, you: { accountId: string }) {
+export async function demoStep(
+  store: StorePort,
+  you: { accountId: string },
+  chalk: () => Promise<unknown> = async () => undefined,
+) {
   const state = await kvs.get<DemoState>(KEY);
   if (!state) throw new Error("Start the demo first");
   const until = Date.now() + BUDGET_MS;
@@ -360,6 +365,10 @@ export async function demoStep(store: StorePort, you: { accountId: string }) {
       if (first && !(await store.market(first)))
         throw new Error("The books did not stick. Give it a minute and load the demo again.");
       s.loadedAt = now;
+      break;
+    }
+    case 8: {
+      await chalk();
       break;
     }
     default:

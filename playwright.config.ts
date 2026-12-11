@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 
 const PORT = 4191;
 
-// Playwright 1.64 expects Chromium 1259, which is not in the shared browser folder. The headless
-// shell 1255 that is there is used instead, when it is present; otherwise Playwright's own browser.
-const LOCAL_HEADLESS_SHELL =
-  "D:/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe";
+// PIT_CHROMIUM points at a local Chromium build when Playwright's own is not installed.
+const CHROMIUM = process.env.PIT_CHROMIUM || undefined;
 
 export default defineConfig({
   testDir: "e2e",
@@ -26,7 +23,7 @@ export default defineConfig({
         browserName: "chromium",
         viewport: { width: 1400, height: 1000 },
         launchOptions: {
-          executablePath: existsSync(LOCAL_HEADLESS_SHELL) ? LOCAL_HEADLESS_SHELL : undefined,
+          executablePath: CHROMIUM,
         },
       },
     },

@@ -65,7 +65,12 @@ resolver.define("call", async (req) => {
     if (method === "demo-start")
       return { ok: true, data: await demoStart(str(args.projectKey, "The project")) };
     if (method === "demo-step")
-      return { ok: true, data: await demoStep(store, { accountId: viewer(context).accountId }) };
+      return {
+        ok: true,
+        data: await demoStep(store, { accountId: viewer(context).accountId }, () =>
+          pit("app").chalkOdds(),
+        ),
+      };
     const mode = method === "sweep" ? "app" : "user";
     const p = ports(mode);
     const data = await dispatch(

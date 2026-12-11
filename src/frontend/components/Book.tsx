@@ -293,7 +293,12 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
       {m.tape.length > 0 && (
         <div className="section">
           <h2>The tape</h2>
-          <div className="log">
+          <div
+            className="log"
+            tabIndex={0}
+            role="region"
+            aria-label="The tape: every trade on this book"
+          >
             {m.tape.map((t) => (
               <div key={t.id}>
                 {t.text} <span className="muted">· {ago(t.at)}</span>

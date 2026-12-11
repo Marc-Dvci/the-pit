@@ -421,10 +421,10 @@ export function PriceButton({
     <button
       className={`price ${role}${on ? " on" : ""}${flash ? ` flash-${flash}` : ""}${small ? " small" : ""}`}
       aria-pressed={on}
-      aria-label={`${label}: ${card.question} at ${o.odds}, ${o.percent} percent`}
+      aria-label={`${label} ${price(o, slip.format)}, ${card.question} ${o.percent} percent`}
       onClick={() => slip.toggle(card, i)}
     >
-      <span className="p-label">{label}</span>
+      <span className="p-label">{label}</span>{" "}
       <span className="p-odds">{price(o, slip.format)}</span>
       {flash && (
         <span className="p-arrow" aria-hidden="true">

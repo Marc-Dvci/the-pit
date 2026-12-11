@@ -7,6 +7,7 @@ import { CLIVE_SAYS, LOST, WON } from "../src/core/copy";
 import { PENCE } from "../src/core/ledger";
 import type { Market } from "../src/core/model";
 import { addDays } from "../src/core/time";
+import { prices } from "../src/core/lmsr";
 
 let clock = "2026-12-14T09:00:00.000Z";
 let world: FakeWorld;
@@ -332,6 +333,18 @@ describe("collecting results", () => {
     const first = await pit.collect(me);
     clock = addDays(clock, -0.5);
     expect((await pit.collect(me)).seenThrough).toBe(first.seenThrough);
+  });
+});
+
+describe("chalking the odds", () => {
+  it("writes every open book's price to its work item's Odds field", async () => {
+    const n = await pit.chalkOdds();
+    const open = (await store.markets()).filter(
+      (m) => m.status === "open" && m.subject.issueId && m.outcomes.length === 2,
+    );
+    expect(n).toBe(open.length);
+    for (const m of open)
+      expect(world.odds[m.subject.issueId!]).toBe(Math.round(prices(m.book)[0]! * 100));
   });
 });
 

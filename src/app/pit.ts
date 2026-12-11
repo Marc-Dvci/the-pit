@@ -609,6 +609,16 @@ export class Pit {
     });
   }
 
+  /** Writes every open book's price to its work item's Odds field, a few at a time. */
+  async chalkOdds() {
+    const books = (await this.store.markets()).filter(
+      (m) => m.status === "open" && m.subject.issueId && m.outcomes.length === 2,
+    );
+    for (let i = 0; i < books.length; i += 6)
+      await Promise.all(books.slice(i, i + 6).map((m) => this.syncOdds(m).catch(() => undefined)));
+    return books.length;
+  }
+
   /** Adds the current assignee to a work item's insiders, and locks responders out of flash books. */
   private async refreshInsiders(m: Market, issue: IssueFacts | null): Promise<Market> {
     if (!issue?.assigneeId) return m;
