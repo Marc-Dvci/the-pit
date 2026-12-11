@@ -233,8 +233,8 @@ modules:
       actionVerb: CREATE
       description: Place a play-money bet on a book, from the agent's own wallet,
         acting for the person using it. Side "back" bets it happens, "lay" bets
-        it does not. If that person is an insider (the assignee), the bet is
-        filed on the work item. Chips never become money.
+        it does not. An insider's bet (a current or former assignee) is filed
+        on the work item. Chips never become money.
       inputs:
         issueKey:
           title: Work item key

@@ -24,11 +24,11 @@ The ticket says In Progress. The market says 19%. One of them was written by the
 | Try it now, nothing to install | [The public replay](https://marc-dvci.github.io/the-pit/#/floor): the same engine and screens, with Jira played by your browser |
 | Track | Apps for Software Teams, with the Best Agents bonus |
 | Built with | Forge (Custom UI, KVS custom entities, Realtime, product triggers, a scheduled trigger, a Jira custom field), Jira, Rovo (an agent, a skill and four actions), MCP |
-| Headline | In the demo company the room priced the payment bug below evens **6.1 days before Jira flagged it** |
+| Headline | In the demo company, the room priced the payment bug below evens **6.1 days before the work was flagged in Jira**; on your own project the same measure reads your Jira changelog |
 | Install on your own site | [Install The Pit on a Jira site](https://developer.atlassian.com/console/install/9c430418-abc4-4ba7-8c93-002d450448de?signature=AYABeGp9oLXrYulUKUPkF0W8PRMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBH0karYAEbg2dckiRx77iIgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDG8Y%2FmHyemlzy0H6RgIBEIA7IpgVDQtYSFXxC10F6Uc62mCXVGXzFT9s1vR42hLozpmymrdsp1id7skm7qVOWafSJu4B5HCt3T2imlcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgF5AJQyHTdhar7HaY%2F9IYGJAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMfo%2FDkgBPxC1xExrjAgEQgDtUmMtQpDm5DrbTBVDQj3G02uSzfX0nYF9DZAqqF6O0tFABugnyx937pjwXDfj8T3Uaq2iv%2BZevq%2FI0XgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAcPRvIp4wOLxkfaIahgw2EIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwozAImCN%2F0hIswaAMCARCAO20yq8yIsFN6TCdFMSEWyVdhJkzkHQbgTmtlGLp6tGJIuD5QyHbQlsAsPulRqQ1EEpAsnbbQ%2FNUVJLN6AgAAAAAMAAAQAAAAAAAAAAAAAAAAAIspoWAqyIKuTG1NquGHFp3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKYA99AS8amYOlO7PgsQ9BEI0M9Mg5Rqgk%2F3qQvkLvMkiyXoaudT0UKT2uqzs%2BMNNsbvaSWjJ4yT9ZmfAvgm%2ByoY2A%3D&product=jira), then load the demo company from the back office |
 
 > [!TIP]
-> **Three minutes on a Jira site:** install, open **Apps → The Pit → Back office**, type a Scrum project key and press **Load the demo company** (14 to 21 s). On **The floor**, tap a price, place the bet, then move that work item to Done in Jira. The book settles, the payout lands, and the winner's screen arrives a few seconds later. Then ask **The Bookie** in Rovo why BRL-1 fell.
+> **Three minutes on a Jira site:** install, open **Apps → The Pit → Back office**, type a Scrum project key and press **Load the demo company** (14 to 20 s). On **The floor**, tap a price, place the bet, then move that work item to Done in Jira. The book settles, the payout lands, and the winner's screen arrives a few seconds later. Then ask **The Bookie** in Rovo why BRL-1 fell.
 
 ## For judges
 
@@ -39,7 +39,7 @@ The ticket says In Progress. The market says 19%. One of them was written by the
 | Design | The floor [`Floor`](https://github.com/Marc-Dvci/the-pit/blob/main/src/frontend/components/Floor.tsx#L46-L405), the docked slip [SlipDock.tsx](https://github.com/Marc-Dvci/the-pit/blob/main/src/frontend/components/SlipDock.tsx), the winner's screen [Celebrate.tsx](https://github.com/Marc-Dvci/the-pit/blob/main/src/frontend/components/Celebrate.tsx); 22 Playwright tests with axe in [e2e/](https://github.com/Marc-Dvci/the-pit/blob/main/e2e); the voice in [copy.ts](https://github.com/Marc-Dvci/the-pit/blob/main/src/core/copy.ts), including the commentator [`raceCall`](https://github.com/Marc-Dvci/the-pit/blob/main/src/core/copy.ts#L95-L106). |
 | Potential impact | [The problem](#the-problem) with its sources; the early warning against Jira's flag [`earlyWarning`](https://github.com/Marc-Dvci/the-pit/blob/main/src/app/pit.ts#L433-L445); the Odds field written back to every work item with a book [`setOdds`](https://github.com/Marc-Dvci/the-pit/blob/main/src/forge/jira.ts#L258-L267), so JQL can sort by what the room believes. |
 | Innovation | Clive's base-rate line [`dueLine`](https://github.com/Marc-Dvci/the-pit/blob/main/src/core/house.ts#L22-L71) against the room's price; the inside view [`insideView`](https://github.com/Marc-Dvci/the-pit/blob/main/src/core/house.ts#L205-L216); insider filings posted on the work item [`filingText`](https://github.com/Marc-Dvci/the-pit/blob/main/src/core/copy.ts#L27-L49); chips that buy work, never money, in [rewards.ts](https://github.com/Marc-Dvci/the-pit/blob/main/src/core/rewards.ts). |
-| Presentation | The film at the top, [See it work](#see-it-work), [Evidence](#evidence) with the command behind every figure, and the [public replay](https://marc-dvci.github.io/the-pit/#/floor). |
+| Presentation | [See it work](#see-it-work), [Evidence](#evidence) with the command behind every figure, the [public replay](https://marc-dvci.github.io/the-pit/#/floor), and a recorded MCP session in [docs/MCP.md](docs/MCP.md). |
 <!-- judges:end -->
 
 The demo company's numbers on BRL-1, the payment bug, after a fresh load: the room at **9/2 (19%)**, Clive at **73%**, an inside view of **−54 points**, and the room below evens **6.1 days** before Jira's flag. `project = BRL AND Odds < 50` lists it. BRL-1 and BRL-7 are assigned to you, so your trades on them are filed.
@@ -75,7 +75,7 @@ Every number comes from code: the price from the market maker, the line from pas
 
 **Clive, the house quant.** Clive opens every book from base rates only: how long past work items of the same type took in this project, given how old this one is and how many days are left. He knows nothing the team knows, which is his entire purpose.
 
-**The inside view.** The gap, in points, between the room's price and Clive's line, on the outcome where they disagree most. Clive's price is what your data knows; the room's is what your people know. The difference is what your team knows that your data does not.
+**The inside view.** The gap, in points, between the room's price and Clive's line, on the outcome where they disagree most. Clive's price is what your data knows; the room's is what your people say with their chips. The difference is what your team knows that your data does not.
 
 **Settled by Jira.** Nobody marks a bet as won.
 
@@ -86,14 +86,14 @@ Every number comes from code: the price from the market maker, the line from pas
 | How much of Sprint 12 gets done? (ranges) | the sprint closes: done items over committed items |
 | How many Highest-priority bugs this week? (ranges) | a JQL count over the window |
 | Incident resolved within 60 minutes? (an Incident work item, or the label `incident`) | the incident's own timestamps; the responders cannot bet on it |
-| Will anyone ever finish BRL-9? | the zombie sweep: a book on work untouched for 60 days |
+| Will anyone ever finish BRL-9? | the zombie sweep opens a book on work untouched for 60 days (the demo company opens one on BRL-9) |
 | Anything else | any JQL, a threshold and a date |
 
 A due date that moves voids the book and refunds every stake: a stewards' enquiry, because the goalposts moved.
 
-**Insider filings.** When the assignee bets on their own work, The Pit posts the trade on the work item as a comment within seconds. That is allowed. It is the early warning.
+**Insider filings.** When an insider (the current or a former assignee) bets on the work, The Pit posts the trade on the work item as a comment within seconds. That is allowed. It is the early warning.
 
-**What chips buy.** Chips cannot be bought and never turn into money. They buy control over work: a **bounty** on a ticket nobody wants (the house tops it up 5% of the stake a day, up to the stake again), a **hot potato** (pass a ticket to a colleague with a fee; they accept it, or send it back at double, three rounds at most, and Jira reassigns only on acceptance), the **sprint draft** (sealed bids for pick order, one paid ban each, snake picks assigned in Jira), and **naming rights** to the next release for the best forecaster.
+**What chips buy.** Chips cannot be bought and never turn into money. They buy control over work: a **bounty** on a ticket nobody wants (the house tops it up 5% of the stake a day, up to the stake again), a **hot potato** (pass a ticket to a colleague with a fee; they accept it, or send it back at double, three rounds at most, and Jira reassigns only on acceptance), the **sprint draft** (sealed bids for pick order, one paid ban each, snake picks assigned in Jira), and **naming rights** to the next release for the best forecaster with at least three settled books.
 
 **The shop floor.** A docked slip takes singles or an **accumulator** (two to six legs at fixed odds against the house, less Clive's 10% cut, paid out to 1,000 chips). Prices flash when they move. Books show a countdown and turn to **Last call** inside 24 hours. Every two-way book carries **the call**, a line of racing commentary on how far its price has travelled since it opened: BRL-1 "is drifting like a shopping trolley, out from 4/11 to 9/2. The ticket still says In Progress." On the demo company, one of the demo team **answers your bet** in character, so a lone judge still trades into a live room. **My bets** carries a live cash-out price. When a slip lands, the **winner's screen** arrives with the payout and Clive's original price; the wallet remembers what you have seen. The form guide ranks traders by **Brier score**, so the best forecaster wins, not the richest. And there is **Take a break**: an hour, a day or until the retro, and a break cannot be cut short.
 
@@ -111,7 +111,7 @@ More detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 | Forge KVS custom entities | 9 entities with indexes; wallet, position and book writes commit together under version checks, so two sessions cannot spend the same chip |
 | Forge Realtime | Every open floor and panel moves when anyone trades or a book settles |
 | Rovo agent, skill and actions | **The Bookie** quotes odds, explains moves from the filings, takes bets after Rovo's confirmation, opens books and reads the form guide |
-| MCP | The same four actions as tools for any MCP client, through `rovo:mcp` |
+| MCP | The same four actions as tools for any MCP client, through `rovo:mcp`: [docs/MCP.md](docs/MCP.md) |
 
 ## The Bookie and MCP
 
@@ -124,7 +124,7 @@ The Bookie is a British turf accountant: dry, unhurried, never cruel. Its four a
 | Open a book | CREATE | Opens a due-date book on a work item |
 | Read the form guide | GET | The calibration table |
 
-Agents trade from wallets of their own and race on the same form guide as people, so an overconfident agent shows up as a losing trader.
+Agents trade from wallets of their own and sit on the same form guide as people, ranked by the same Brier score. The MCP endpoint, how to connect and a recorded session are in [docs/MCP.md](docs/MCP.md).
 
 ## What it will not do
 
@@ -213,6 +213,7 @@ Then open **Apps → The Pit → Back office** and load the demo company into th
 | `src/index.ts` | Resolver, triggers, the hourly sweep, Rovo and MCP actions |
 | `src/frontend` | React screens: the floor, the book, the slip, the back office, the replay |
 | `manifest.yml`, `prompts/` | Forge modules, The Bookie's prompt and skill |
+| `docs/` | How it works, the MCP session, privacy and terms, the README images |
 | `tests`, `e2e` | Vitest suites; Playwright and axe on the replay |
 
 ## Licence
