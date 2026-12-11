@@ -260,27 +260,35 @@ export class ForgeStore implements StorePort {
     for (let i = 0; i < list.length; i += MAX_OPS) await run(list.slice(i, i + MAX_OPS));
   }
 
-  async wipe() {
-    for (const entity of ["market", "wallet", "bounty", "potato", "draft", "acca"]) {
-      const rows = await all<{ id: string }>(entity);
-      for (const r of rows) await kvs.entity(entity).delete(r.id);
-    }
+  /** Deletes every record, 25 to a transaction, until done or out of time. */
+  async wipe(budgetMs = Number.POSITIVE_INFINITY) {
+    const until = Date.now() + budgetMs;
+    const doomed: { key: string; entity?: string }[] = [];
+    for (const entity of ["market", "wallet", "bounty", "potato", "draft", "acca"])
+      for (const r of await all<{ id: string }>(entity)) doomed.push({ key: r.id, entity });
     for (const p of await all<Position>("position"))
-      await kvs.entity("position").delete(posKey(p.marketId, p.traderId));
-    for (const entity of ["trade", "filing"]) {
-      const prefix = entity === "trade" ? "tr:" : "fl:";
-      for (const r of await all<{ id: string }>(entity))
-        await kvs.entity(entity).delete(`${prefix}${r.id}`);
-    }
+      doomed.push({ key: posKey(p.marketId, p.traderId), entity: "position" });
+    for (const r of await all<{ id: string }>("trade"))
+      doomed.push({ key: `tr:${r.id}`, entity: "trade" });
+    for (const r of await all<{ id: string }>("filing"))
+      doomed.push({ key: `fl:${r.id}`, entity: "filing" });
     let cursor: string | undefined;
-    const keys: string[] = [];
     do {
       const q = kvs.query().where("key", WhereConditions.beginsWith("jr:")).limit(100);
       const page = await (cursor ? q.cursor(cursor) : q).getMany();
-      keys.push(...page.results.map((r) => r.key));
+      doomed.push(...page.results.map((r) => ({ key: r.key })));
       cursor = page.nextCursor;
     } while (cursor);
-    for (const k of keys) await kvs.delete(k);
+    for (let i = 0; i < doomed.length; i += MAX_OPS) {
+      if (Date.now() > until) return false;
+      const tx = kvs.transact();
+      for (const d of doomed.slice(i, i + MAX_OPS)) {
+        if (d.entity) tx.delete(d.key, { entityName: d.entity });
+        else tx.delete(d.key);
+      }
+      await tx.execute();
+    }
     await kvs.delete("settings");
+    return true;
   }
 }

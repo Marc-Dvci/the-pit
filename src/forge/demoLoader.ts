@@ -21,14 +21,18 @@ type DemoState = {
   boardId?: number;
   issues?: Record<string, { id: string; key: string }>;
   types?: Record<string, string>;
+  /** Work items whose fields, or statuses, are done in the current pass: the steps resume from here. */
+  cursor?: number;
   loadedAt?: string;
   timeZone?: string;
 };
 
 export const STEPS = [
   "Checking the project",
+  "Clearing the old books",
   "Opening a release and two sprints",
   "Writing the work items",
+  "Setting due dates, priorities and owners",
   "Moving work into sprints",
   "Setting statuses and flags",
   "Hiring the demo team and replaying ten days of trading",
@@ -36,6 +40,9 @@ export const STEPS = [
 
 const KEY = "demo:state";
 const J = { "Content-Type": "application/json", Accept: "application/json" };
+/** Each call stops starting new work after this long, well inside Forge's 25 seconds. */
+const BUDGET_MS = 14_000;
+const PARALLEL = 6;
 
 async function call<T>(
   path: ReturnType<typeof route>,
@@ -50,6 +57,24 @@ async function call<T>(
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
+/**
+ * Works through items from `from`, a few at a time, until they are all done or the time budget is
+ * spent. Returns how many are done, counted from the start of the list.
+ */
+async function chunked<T>(
+  items: T[],
+  from: number,
+  until: number,
+  fn: (item: T) => Promise<unknown>,
+) {
+  let done = from;
+  while (done < items.length && Date.now() < until) {
+    await Promise.all(items.slice(done, done + PARALLEL).map(fn));
+    done = Math.min(items.length, done + PARALLEL);
+  }
+  return done;
+}
+
 export async function demoStatus() {
   const state = await kvs.get<DemoState>(KEY);
   return { state: state ?? null, steps: STEPS };
@@ -62,18 +87,23 @@ export async function demoStart(projectKey: string) {
   const previous = await kvs.get<DemoState>(KEY);
   const state: DemoState =
     previous && previous.projectKey === key
-      ? { ...previous, step: 0 }
+      ? { ...previous, step: 0, cursor: 0 }
       : { projectKey: key, step: 0 };
   await kvs.set(KEY, state);
   return state;
 }
 
-/** Runs the next step. Returns the state; `step === STEPS.length` means done. */
+/**
+ * Runs the next step, or the next slice of a long one. Returns the state; `step === STEPS.length`
+ * means done. A step that runs out of time keeps its number and its cursor, and the screen calls again.
+ */
 export async function demoStep(store: StorePort, you: { accountId: string }) {
   const state = await kvs.get<DemoState>(KEY);
   if (!state) throw new Error("Start the demo first");
+  const until = Date.now() + BUDGET_MS;
   const now = new Date().toISOString();
   const s = { ...state };
+  let finished = true;
   switch (s.step) {
     case 0: {
       const project = await call<{
@@ -98,6 +128,11 @@ export async function demoStep(store: StorePort, you: { accountId: string }) {
       break;
     }
     case 1: {
+      // Clear the old books before touching any work item, so Jira's triggers find nothing to settle.
+      finished = await store.wipe(Math.max(1000, until - Date.now()));
+      break;
+    }
+    case 2: {
       const releaseDate = dayIn(addDays(now, 7), s.timeZone);
       if (s.versionId) {
         await call(route`/rest/api/3/version/${s.versionId}`, {
@@ -170,11 +205,26 @@ export async function demoStep(store: StorePort, you: { accountId: string }) {
       s.nextSprint = { id: next.id, name: "Sprint 13" };
       break;
     }
-    case 2: {
+    case 3: {
       const issues: Record<string, { id: string; key: string }> = { ...(s.issues ?? {}) };
+      // Reuse demo work items already in the project (a reload, or a run cut short), by summary.
+      const there = await call<{
+        issues: { id: string; key: string; fields: { summary: string } }[];
+      }>(route`/rest/api/3/search/jql`, {
+        method: "POST",
+        body: {
+          jql: `project = "${s.projectKey}" AND labels = "the-pit-demo" ORDER BY created ASC`,
+          fields: ["summary"],
+          maxResults: 100,
+        },
+      });
+      for (const it of DEMO_ISSUES) {
+        const hit = there.issues.find((i) => i.fields.summary === it.summary);
+        if (hit && !issues[it.ref]) issues[it.ref] = { id: String(hit.id), key: hit.key };
+      }
       const missing = DEMO_ISSUES.filter((it) => !issues[it.ref]);
       if (missing.length) {
-        const res = await call<{ issues: { id: string; key: string }[]; errors?: unknown[] }>(
+        const res = await call<{ issues: { id: string; key: string }[] }>(
           route`/rest/api/3/issue/bulk`,
           {
             method: "POST",
@@ -195,27 +245,39 @@ export async function demoStep(store: StorePort, you: { accountId: string }) {
         );
       }
       s.issues = issues;
-      for (const it of DEMO_ISSUES) {
-        const ref = issues[it.ref]!;
-        const fields: Record<string, unknown> = {
-          duedate: it.due === null ? null : dayIn(addDays(now, it.due), s.timeZone),
-          fixVersions: it.release ? [{ id: s.versionId }] : [],
-        };
-        await call(route`/rest/api/3/issue/${ref.key}`, { method: "PUT", body: { fields } }).catch(
-          () => undefined,
-        );
-        await call(route`/rest/api/3/issue/${ref.key}`, {
-          method: "PUT",
-          body: { fields: { priority: { name: it.priority } } },
-        }).catch(() => undefined);
-        await call(route`/rest/api/3/issue/${ref.key}/assignee`, {
-          method: "PUT",
-          body: { accountId: it.assignee === "you" ? you.accountId : null },
-        }).catch(() => undefined);
-      }
+      s.cursor = 0;
       break;
     }
-    case 3: {
+    case 4: {
+      const done = await chunked(DEMO_ISSUES, s.cursor ?? 0, until, (it) =>
+        call(route`/rest/api/3/issue/${s.issues![it.ref]!.key}`, {
+          method: "PUT",
+          body: {
+            fields: {
+              duedate: it.due === null ? null : dayIn(addDays(now, it.due), s.timeZone),
+              fixVersions: it.release ? [{ id: s.versionId }] : [],
+              priority: { name: it.priority },
+              assignee: it.assignee === "you" ? { accountId: you.accountId } : null,
+            },
+          },
+        }).catch(() =>
+          // Some schemes hide priority: set what the screen allows.
+          call(route`/rest/api/3/issue/${s.issues![it.ref]!.key}`, {
+            method: "PUT",
+            body: {
+              fields: {
+                duedate: it.due === null ? null : dayIn(addDays(now, it.due), s.timeZone),
+                fixVersions: it.release ? [{ id: s.versionId }] : [],
+              },
+            },
+          }).catch(() => undefined),
+        ),
+      );
+      s.cursor = done < DEMO_ISSUES.length ? done : 0;
+      finished = done >= DEMO_ISSUES.length;
+      break;
+    }
+    case 5: {
       const keys = (which: "current" | "next") =>
         DEMO_ISSUES.filter((i) => i.sprint === which).map((i) => s.issues![i.ref]!.key);
       await call(route`/rest/agile/1.0/sprint/${String(s.currentSprint!.id)}/issue`, {
@@ -234,46 +296,47 @@ export async function demoStep(store: StorePort, you: { accountId: string }) {
           method: "POST",
           body: { issues: backlog },
         }).catch(() => undefined);
+      s.cursor = 0;
       break;
     }
-    case 4: {
-      for (const it of DEMO_ISSUES) {
+    case 6: {
+      const done = await chunked(DEMO_ISSUES, s.cursor ?? 0, until, async (it) => {
         const key = s.issues![it.ref]!.key;
         const want = { todo: "new", progress: "indeterminate", done: "done" }[it.status];
         const current = await call<{ fields: { status: { statusCategory: { key: string } } } }>(
           route`/rest/api/3/issue/${key}?fields=status`,
         );
-        if (current.fields.status.statusCategory.key !== want) {
-          const t = await call<{
-            transitions: { id: string; to: { statusCategory: { key: string } } }[];
-          }>(route`/rest/api/3/issue/${key}/transitions`);
-          const go = t.transitions.find((x) => x.to.statusCategory.key === want);
-          if (go)
-            await call(route`/rest/api/3/issue/${key}/transitions`, {
-              method: "POST",
-              body: { transition: { id: go.id } },
-            });
-        }
-      }
+        if (current.fields.status.statusCategory.key === want) return;
+        const t = await call<{
+          transitions: { id: string; to: { statusCategory: { key: string } } }[];
+        }>(route`/rest/api/3/issue/${key}/transitions`);
+        const go = t.transitions.find((x) => x.to.statusCategory.key === want);
+        if (go)
+          await call(route`/rest/api/3/issue/${key}/transitions`, {
+            method: "POST",
+            body: { transition: { id: go.id } },
+          });
+      });
+      s.cursor = done < DEMO_ISSUES.length ? done : 0;
+      finished = done >= DEMO_ISSUES.length;
+      if (!finished) break;
       const flagged = DEMO_ISSUES.filter((i) => i.flagged).map((i) => s.issues![i.ref]!.key);
       const fields = await call<{ id: string; name: string }[]>(route`/rest/api/3/field`);
       const flag = fields.find((f) => f.name === "Flagged");
       for (const key of flagged) {
-        if (flag)
-          await call(route`/rest/api/3/issue/${key}`, {
-            method: "PUT",
-            body: { fields: { [flag.id]: null } },
-          }).catch(() => undefined);
-        if (flag)
-          await call(route`/rest/api/3/issue/${key}`, {
-            method: "PUT",
-            body: { fields: { [flag.id]: [{ value: "Impediment" }] } },
-          }).catch(() => undefined);
+        if (!flag) break;
+        await call(route`/rest/api/3/issue/${key}`, {
+          method: "PUT",
+          body: { fields: { [flag.id]: null } },
+        }).catch(() => undefined);
+        await call(route`/rest/api/3/issue/${key}`, {
+          method: "PUT",
+          body: { fields: { [flag.id]: [{ value: "Impediment" }] } },
+        }).catch(() => undefined);
       }
       break;
     }
-    case 5: {
-      await store.wipe();
+    case 7: {
       const person = await call<{ displayName: string }>(
         route`/rest/api/3/user?accountId=${you.accountId}`,
       );
@@ -292,13 +355,17 @@ export async function demoStep(store: StorePort, you: { accountId: string }) {
         ids: () => crypto.randomUUID(),
       });
       await store.load(seed.change);
+      // Read one book back by key (strongly consistent) before calling the shop open.
+      const first = seed.change.markets?.[0]?.value.id;
+      if (first && !(await store.market(first)))
+        throw new Error("The books did not stick. Give it a minute and load the demo again.");
       s.loadedAt = now;
       break;
     }
     default:
       return s;
   }
-  s.step += 1;
+  if (finished) s.step += 1;
   await kvs.set(KEY, s);
   return s;
 }

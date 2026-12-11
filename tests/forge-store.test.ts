@@ -492,6 +492,26 @@ describe("wipe()", () => {
     expect(await store.journal()).toEqual([]);
     expect(kvs.plainKeys().filter((k) => k.startsWith("jr:"))).toEqual([]);
   });
+
+  it("deletes in transactions of at most 25 and says it finished", async () => {
+    await store.load({ entries: entries(60), trades: trades(10) });
+    const before = kvs.transactions.length;
+
+    expect(await store.wipe()).toBe(true);
+
+    const deletes = kvs.transactions.slice(before);
+    expect(deletes.map((t) => t.operations)).toEqual([25, 25, 20]);
+    expect(deletes.every((t) => t.committed && t.ops.every((o) => o.kind === "delete"))).toBe(true);
+  });
+
+  it("stops when its time is up, says so, and finishes on the next call", async () => {
+    await store.load({ entries: entries(30) });
+
+    expect(await store.wipe(-1)).toBe(false);
+    expect(await store.journal()).toHaveLength(30);
+    expect(await store.wipe()).toBe(true);
+    expect(await store.journal()).toEqual([]);
+  });
 });
 
 describe("the KVS fake itself", () => {

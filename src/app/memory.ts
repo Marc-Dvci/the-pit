@@ -176,5 +176,6 @@ export class MemoryStore implements StorePort {
   async wipe() {
     this.data = emptySnapshot();
     this.onCommit?.(this.snapshot());
+    return true;
   }
 }

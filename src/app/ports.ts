@@ -139,8 +139,11 @@ export interface StorePort {
   commit(change: Commit): Promise<void>;
   /** Writes records without version checks, in as many batches as it takes (the demo loader). */
   load(change: Commit): Promise<void>;
-  /** Removes every record (used by the demo reset). */
-  wipe(): Promise<void>;
+  /**
+   * Removes every record (the demo reset). With a time budget it stops early and returns false; call it
+   * again to carry on.
+   */
+  wipe(budgetMs?: number): Promise<boolean>;
 }
 
 export interface BusPort {
