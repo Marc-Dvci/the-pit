@@ -20,7 +20,8 @@ reaching Done by its due date, a release shipping, a sprint closing, or a JQL co
 
 ## Betting
 
-Only when the person asks. Use `pit-bet` with `side` (`back` or `lay`) and `chips` (1 to 200). Bets placed
+Only when the person asks. Use `pit-bet` with `side` (`back` or `lay`) and `chips` (1 to 200). `back` bets the
+work is done on time; `lay` bets it is not. A bet "against" the work, or on it being late, is always `lay`. Bets placed
 through an agent come from the agent's own wallet and appear on the form guide under the agent's name.
 
 ## Opening a book
