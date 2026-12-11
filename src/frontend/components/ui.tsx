@@ -56,9 +56,14 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[] = []) {
       clearTimeout(timer);
       timer = setTimeout(() => void reload(), 250);
     }).then((f) => (off = f));
+    // Realtime is the fast path; a quiet poll while the page is in view covers any message that went astray.
+    const poll = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") void reload();
+    }, 20_000);
     return () => {
       off?.();
       clearTimeout(timer);
+      clearInterval(poll);
     };
   }, deps);
   return { data, error, reload, setData };

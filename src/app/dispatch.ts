@@ -71,6 +71,8 @@ export function dispatch(
         chips: num(p.chips, "The stake"),
         seen: opt(p.seen, "The price you saw"),
       });
+    case "collect":
+      return pit.collect(viewer);
     case "cool-off":
       return pit.coolOff(viewer, { hours: num(p.hours, "The break") });
     case "cash-out":

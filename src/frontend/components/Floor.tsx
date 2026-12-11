@@ -393,7 +393,7 @@ export function Floor() {
       {tab === "ledger" && <Ledger />}
 
       <Responsible onBreak={Boolean(data.me.coolOffUntil)} reload={reload} />
-      <Celebrate floor={data} />
+      <Celebrate floor={data} reload={() => void reload()} />
       <Toasts />
     </div>
   );

@@ -101,6 +101,8 @@ export type Wallet = {
   floatWeek: string;
   /** Set when the trader takes a break: no bets until then. */
   coolOffUntil?: string;
+  /** Results settled up to this instant have been shown to the trader (Collect on the winner's screen). */
+  seenThrough?: string;
   createdAt: string;
   version: number;
 };

@@ -307,6 +307,34 @@ describe("results and the purse", () => {
   });
 });
 
+describe("collecting results", () => {
+  it("starts a new trader with nothing to collect from before they arrived", async () => {
+    const floor = await pit.floor(me);
+    expect(floor.me.seenThrough).toBe((await pit.wallet(me)).createdAt);
+  });
+
+  it("shows a settled slip as new until it is collected, then not again", async () => {
+    const k = key("flaky");
+    const m = await marketOn(k);
+    await pit.bet(me, { marketId: m.id, side: "back", chips: 20 });
+    clock = addDays(clock, 0.1);
+    await finish(k);
+    const before = await pit.floor(me);
+    expect(before.myResults[0]!.at > before.me.seenThrough).toBe(true);
+    clock = addDays(clock, 0.01);
+    await pit.collect(me);
+    const after = await pit.floor(me);
+    expect(after.myResults[0]!.at > after.me.seenThrough).toBe(false);
+  });
+
+  it("never moves the marker backwards", async () => {
+    clock = addDays(clock, 1);
+    const first = await pit.collect(me);
+    clock = addDays(clock, -0.5);
+    expect((await pit.collect(me)).seenThrough).toBe(first.seenThrough);
+  });
+});
+
 describe("next Monday", () => {
   it.each([
     ["2026-12-14T09:00:00.000Z", "2026-12-21T00:00:00.000Z"],

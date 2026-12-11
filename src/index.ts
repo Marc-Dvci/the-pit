@@ -24,7 +24,16 @@ function ports(mode: "user" | "app"): Ports {
   return {
     store,
     jira: new ForgeJira(mode, async () => (await store.settings()).timeZone ?? "UTC"),
-    bus: { publish: async (channel, payload) => void (await publishGlobal(channel, payload)) },
+    bus: {
+      publish: async (channel, payload) => {
+        try {
+          await publishGlobal(channel, payload);
+        } catch (e) {
+          console.warn(`Realtime publish on ${channel} failed: ${(e as Error).message}`);
+          throw e;
+        }
+      },
+    },
     clock: { now: () => new Date().toISOString() },
     ids: () => crypto.randomUUID(),
   };

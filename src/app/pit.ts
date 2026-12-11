@@ -301,6 +301,7 @@ export class Pit {
           me.coolOffUntil && Date.parse(me.coolOffUntil) > Date.parse(this.now())
             ? me.coolOffUntil
             : null,
+        seenThrough: me.seenThrough ?? me.createdAt,
         nextFloatAt: nextMonday(this.now()),
       },
       clive: cliveSays(dayIn(this.now(), zone)),
@@ -1295,6 +1296,21 @@ export class Pit {
       });
     }
     return settled;
+  }
+
+  /** The trader has seen their results up to now: the winner's screen does not show them again. */
+  async collect(viewer: Viewer) {
+    return this.retry(async () => {
+      const me = await this.wallet(viewer);
+      const now = this.now();
+      if (me.seenThrough && me.seenThrough >= now) return { seenThrough: me.seenThrough };
+      await this.store.commit({
+        wallets: [
+          { value: { ...me, seenThrough: now, version: me.version + 1 }, expected: me.version },
+        ],
+      });
+      return { seenThrough: now };
+    });
   }
 
   // ---------------------------------------------------------------- taking a break

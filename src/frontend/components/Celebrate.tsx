@@ -1,67 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Pit } from "../../app/pit";
+import { call } from "../api";
 import { useSlip } from "../slip";
 import { chips } from "./ui";
 
 type FloorView = Awaited<ReturnType<Pit["floor"]>>;
 type Win = { id: string; title: string; amount: number; line: string; sub: string };
 
-const KEY = "pit.seen";
-
-function seen(): Set<string> | null {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? new Set(JSON.parse(raw) as string[]) : null;
-  } catch {
-    return new Set();
-  }
-}
-function remember(ids: string[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(ids.slice(-200)));
-  } catch {
-    // Private window: the celebration may repeat. There are worse things.
-  }
-}
-
-/** When a slip you hold settles, the floor tells you: a winner's screen, or a quiet word. */
-export function Celebrate({ floor }: { floor: FloorView }) {
+/**
+ * When a slip you hold settles, the floor tells you: a winner's screen, or a quiet word. What you have
+ * seen is kept on your wallet, so it works the same in every browser and inside Jira's frames.
+ */
+export function Celebrate({ floor, reload }: { floor: FloorView; reload: () => void }) {
   const slip = useSlip();
   const [win, setWin] = useState<Win | null>(null);
+  const shown = useRef(new Set<string>());
 
   useEffect(() => {
-    const results = floor.myResults.map((r) => ({ id: `r:${r.marketId}`, r }));
-    const accas = floor.myAccas
-      .filter((a) => a.status !== "open")
-      .map((a) => ({ id: `a:${a.id}`, a }));
-    const all = [...results.map((x) => x.id), ...accas.map((x) => x.id)];
-    const known = seen();
-    if (!known) {
-      remember(all);
-      return;
-    }
-    const fresh = all.filter((id) => !known.has(id));
-    if (fresh.length === 0) return;
-    remember([...known, ...fresh]);
+    const since = floor.me.seenThrough;
+    const results = floor.myResults.filter(
+      (r) => r.at > since && !shown.current.has(`r:${r.marketId}`),
+    );
+    const accas = floor.myAccas.filter(
+      (a) => a.status !== "open" && (a.settledAt ?? "") > since && !shown.current.has(`a:${a.id}`),
+    );
+    if (results.length + accas.length === 0) return;
+    results.forEach((r) => shown.current.add(`r:${r.marketId}`));
+    accas.forEach((a) => shown.current.add(`a:${a.id}`));
     const wins: Win[] = [];
-    for (const { id, r } of results) {
-      if (!fresh.includes(id)) continue;
+    for (const r of results) {
       if (r.result === "won")
         wins.push({
-          id,
+          id: r.marketId,
           title: "Winner",
           amount: r.paid,
           line: r.line,
           sub: `${r.question} Clive had it at ${r.cliveHad}%.`,
         });
-      else if (r.result === "lost") slip.toast(`${r.question} ${r.line}`, "lost");
-      else slip.toast(`${r.question} ${r.line}`, "ok");
+      else slip.toast(`${r.question} ${r.line}`, r.result === "lost" ? "lost" : "ok");
     }
-    for (const { id, a } of accas) {
-      if (!fresh.includes(id)) continue;
+    for (const a of accas) {
       if (a.status === "won")
         wins.push({
-          id,
+          id: a.id,
           title: "Acca landed",
           amount: a.paid ?? 0,
           line: `${a.name} at ${a.odds}. Every leg came in. Clive is checking the footage.`,
@@ -72,6 +53,7 @@ export function Celebrate({ floor }: { floor: FloorView }) {
           `${a.name} down: ${a.legs.find((l) => l.result === "lost")?.question ?? "one leg"} let you down. They always do.`,
           "lost",
         );
+      else slip.toast(`${a.name} void: every leg was called off. Stake back.`, "ok");
     }
     if (wins.length)
       setWin({
@@ -79,7 +61,15 @@ export function Celebrate({ floor }: { floor: FloorView }) {
         amount: wins.reduce((s, w) => s + w.amount, 0),
         title: wins.length > 1 ? `${wins.length} winners` : wins[0]!.title,
       });
-  }, [floor.myResults, floor.myAccas]);
+    else void call("collect").catch(() => undefined);
+  }, [floor.myResults, floor.myAccas, floor.me.seenThrough]);
+
+  function collect() {
+    setWin(null);
+    void call("collect")
+      .then(reload)
+      .catch(() => undefined);
+  }
 
   if (!win) return null;
   return (
@@ -88,7 +78,7 @@ export function Celebrate({ floor }: { floor: FloorView }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="win-title"
-      onClick={() => setWin(null)}
+      onClick={collect}
     >
       <div className="coins" aria-hidden="true">
         {Array.from({ length: 28 }, (_, i) => (
@@ -110,7 +100,7 @@ export function Celebrate({ floor }: { floor: FloorView }) {
         <div className="win-unit">chips, paid to your wallet</div>
         <p className="win-line">{win.line}</p>
         <p className="win-sub">{win.sub}</p>
-        <button className="place" autoFocus onClick={() => setWin(null)}>
+        <button className="place" autoFocus onClick={collect}>
           Collect
         </button>
       </div>
