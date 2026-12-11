@@ -444,6 +444,48 @@ describe("flaggedAt()", () => {
     expect(await jira().flaggedAt("BRL-7")).toBe("2026-12-03T10:00:00.000Z");
   });
 
+  it("dates a flag that was cleared and raised again from when it was raised again", async () => {
+    api.on("GET", "/rest/api/3/issue/BRL-7/changelog?maxResults=100", {
+      body: changelog(
+        {
+          created: "2026-12-11T18:43:00.000+0000",
+          items: [{ field: "Flagged", toString: "Impediment" }],
+        },
+        {
+          created: "2026-12-12T09:00:00.000+0000",
+          items: [{ field: "Flagged", toString: "" }],
+        },
+        {
+          created: "2026-12-12T09:00:01.000+0000",
+          items: [{ field: "Flagged", toString: "Impediment" }],
+        },
+        {
+          created: "2026-12-12T10:00:00.000+0000",
+          items: [{ field: "status", toString: "Blocked" }],
+        },
+      ),
+    });
+
+    expect(await jira().flaggedAt("BRL-7")).toBe("2026-12-12T09:00:01.000Z");
+  });
+
+  it("keeps the date of the last spell when the flag has since been cleared", async () => {
+    api.on("GET", "/rest/api/3/issue/BRL-7/changelog?maxResults=100", {
+      body: changelog(
+        {
+          created: "2026-12-03T10:00:00.000+0000",
+          items: [{ field: "Flagged", toString: "Impediment" }],
+        },
+        {
+          created: "2026-12-06T10:00:00.000+0000",
+          items: [{ field: "Flagged", toString: null }],
+        },
+      ),
+    });
+
+    expect(await jira().flaggedAt("BRL-7")).toBe("2026-12-03T10:00:00.000Z");
+  });
+
   it.each([
     ["Blocked", true],
     ["BLOCKED BY VENDOR", true],

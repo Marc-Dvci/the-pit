@@ -165,18 +165,29 @@ export class ForgeJira implements JiraPort {
     const page = (await res.json()) as {
       values?: { created: string; items: { field: string; toString?: string | null }[] }[];
     };
-    const hit = (page.values ?? [])
-      .filter((h) =>
-        h.items.some(
+    // The first time anyone said so, in the most recent spell of flags: a cleared flag ends a spell,
+    // so a flag raised again later dates from when it was raised again.
+    const events = (page.values ?? [])
+      .map((h) => ({
+        at: new Date(h.created).toISOString(),
+        flag: h.items.some(
           (i) =>
             (i.field === "Flagged" && i.toString) ||
             (i.field === "status" && BLOCKED.test(i.toString ?? "")),
         ),
-      )
-      .map((h) => new Date(h.created).toISOString())
-      .sort();
-    // The first time anyone said so: the early warning measures the market against it.
-    return hit[0] ?? null;
+        cleared: h.items.some((i) => i.field === "Flagged" && !i.toString),
+      }))
+      .sort((a, b) => a.at.localeCompare(b.at));
+    let start: string | null = null;
+    let spell: string | null = null;
+    for (const e of events) {
+      if (e.cleared) spell = null;
+      if (e.flag && !spell) {
+        spell = e.at;
+        start = e.at;
+      }
+    }
+    return start;
   }
 
   async comment(key: string, text: string) {
