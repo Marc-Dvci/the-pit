@@ -451,7 +451,7 @@ export class Pit {
   }
 
   private role(m: Market, w: Wallet, issue: IssueFacts | null) {
-    const agent = w.kind === "agent" ? "an agent acting for " : "";
+    const agent = w.kind === "agent" ? "acting for " : "";
     if (ROLE[m.kind]) return `${agent}someone ${ROLE[m.kind]}`.replace(/^someone /, "");
     const current =
       issue?.assigneeId && (issue.assigneeId === w.id || issue.assigneeId === w.principal);

@@ -135,7 +135,7 @@ describe("betting", () => {
     const m = await marketOn(key("double-charge"));
     const r = await pit.bet(agent, { marketId: m.id, side: "lay", chips: 10 });
     expect(r.me.name).toBe("You's agent");
-    expect(r.slip.filed).toContain("an agent acting for the assignee");
+    expect(r.slip.filed).toContain("You's agent, acting for the assignee, laid");
     expect((await pit.wallet(me)).pence).toBe(FLOAT.opening);
   });
 
