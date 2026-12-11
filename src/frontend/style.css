@@ -1056,9 +1056,11 @@ a:focus-visible {
 /* ---------------------------------------------------------------- the board */
 
 .clock {
+  display: inline-block;
   margin-left: 8px;
   color: var(--chalk-faint);
   letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .clock.urgent {
