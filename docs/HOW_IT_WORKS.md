@@ -41,23 +41,23 @@ Clive opens every book from Jira history only (`src/core/house.ts`, `src/app/lin
 | Incident | Past resolution times of incidents in the project |
 | Zombie watch | How often long-untouched items in the project were ever finished |
 
-No line ever goes below 3% or above 97% while the question is open. The **inside view** is the widest gap between
-the room's price and Clive's line, in points.
+No line ever goes below 3% or above 97% while the question is open. The **inside view** is the gap, in points,
+between the room's price and Clive's line, on the outcome where they disagree most.
 
 ## Settlement
 
 The oracle (`src/core/oracle.ts`) turns Jira facts into a winner. Triggers settle books within seconds of the
-event; the hourly sweep settles anything whose deadline has passed and repays any payout a failed batch left
-behind. Payouts commit in batches of six positions, each batch all or nothing.
+event; the hourly sweep settles anything whose deadline has passed and repays an interrupted payout. Payouts commit
+in batches of six positions, each batch all or nothing.
 
 | Event | What happens |
 |---|---|
 | Work item reaches Done before the end of its due date | Due-date book settles Yes, bounties on it pay the assignee |
-| Due date moves | The book is void, every stake still at risk is refunded |
+| Due date moves | A stewards' enquiry: the book is void, every stake still at risk is refunded |
 | Version released | Release book settles |
 | Sprint closed | Sprint book settles on the share of committed items done |
 | Count window ends | Count book settles on the JQL count |
-| Incident raised | A 60-minute incident book opens; its responders are locked out |
+| Incident raised (an Incident work item, or the label `incident`) | A 60-minute incident book opens; its responders are locked out |
 
 ## Wallets and the ledger
 
@@ -102,19 +102,25 @@ repriced without it.
 On the demo company, one of four demo traders answers each bet in character, with 5 to 20 chips: Tom backs
 everything, Priya lays, Aoife follows you in, Dev takes the other side. Agents are never answered.
 
+Every open two-way book carries **the call**, a line of racing commentary on how far the room's price has
+travelled since the book opened, in whole points (`raceCall` in `src/core/copy.ts`): 25 points or more down is
+"drifting like a shopping trolley", and when the price has run away from Jira, the call quotes the work item's
+status ("The ticket still says In Progress."). A void book reads as a stewards' enquiry.
+
 The wallet records when its owner last saw their results. Results settled after that show once: a winner's screen
 for a win, a quiet line for a loss.
 
-A trader can take a break of an hour, a day or a week. Bets and accumulators are refused until it ends; cashing
+A trader can take a break of an hour, a day or until the retro (a week). Bets and accumulators are refused until it ends; cashing
 out, bounties, potatoes and the draft still work. A break cannot be shortened.
 
 ## Storage
 
-Nine KVS custom entities: market, wallet, position, bounty, potato, draft and accumulator, each with a version
-attribute, and trade and filing, indexed by time and by book. A commit checks every expected version in one
-transaction, so two sessions can never spend the same chip; records that only append spill into later batches and
-retry. The demo loader works in steps of at most 14 seconds and resumes where it stopped, well inside Forge's
-25-second limit.
+Nine KVS custom entities: `market`, `wallet`, `position`, `bounty`, `potato`, `draft` and `acca` (accumulators),
+each with a version attribute, and `trade` and `filing`, indexed by time and by book. Wallet, position and book
+writes commit together in one transaction under version checks, so two sessions cannot spend the same chip; journal
+lines that spill past Forge's 25 operations retry in later batches, and the books audit checks the trial balance. The demo loader works in steps of at most 14 seconds and resumes where it stopped, well inside Forge's
+25-second limit. A reload deletes the comments The Pit posted on the demo work items last time, so the scene starts
+clean.
 
 ## The replay
 
