@@ -363,6 +363,49 @@ describe("the JQL the adapter builds", () => {
   });
 });
 
+describe("clearOwnComments()", () => {
+  it("deletes the app's own comments as the app and leaves everyone else's", async () => {
+    api.on("GET", "/rest/api/3/myself", { body: { accountId: "app-1" } });
+    api.on("GET", "/rest/api/3/issue/BRL-1/comment?maxResults=100&orderBy=created", {
+      body: {
+        comments: [
+          { id: "1", author: { accountId: "app-1" } },
+          { id: "2", author: { accountId: "acc-priya" } },
+          { id: "3", author: { accountId: "app-1" } },
+          { id: "4", author: { accountId: "other-app" } },
+        ],
+      },
+    });
+    api.on("DELETE", /\/rest\/api\/3\/issue\/BRL-1\/comment\/\d+$/, { status: 204 });
+
+    expect(await jira().clearOwnComments("BRL-1")).toBe(2);
+
+    const deletes = api.calls.filter((c) => c.method === "DELETE");
+    expect(deletes.map((c) => c.path)).toEqual([
+      "/rest/api/3/issue/BRL-1/comment/1",
+      "/rest/api/3/issue/BRL-1/comment/3",
+    ]);
+    expect(deletes.every((c) => c.identity === "app")).toBe(true);
+  });
+
+  it("deletes nothing when Jira will not say who the app is", async () => {
+    api.on("GET", "/rest/api/3/myself", { status: 403, body: {} });
+
+    expect(await jira().clearOwnComments("BRL-1")).toBe(0);
+    expect(api.calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+  });
+
+  it("counts only the deletes Jira accepted", async () => {
+    api.on("GET", "/rest/api/3/myself", { body: { accountId: "app-1" } });
+    api.on("GET", "/rest/api/3/issue/BRL-1/comment?maxResults=100&orderBy=created", {
+      body: { comments: [{ id: "1", author: { accountId: "app-1" } }] },
+    });
+    api.on("DELETE", "/rest/api/3/issue/BRL-1/comment/1", { status: 403, body: {} });
+
+    expect(await jira().clearOwnComments("BRL-1")).toBe(0);
+  });
+});
+
 describe("flaggedAt()", () => {
   it("reads one page of the changelog as the user", async () => {
     api.on("GET", "/rest/api/3/issue/BRL-7/changelog?maxResults=100", { body: changelog() });

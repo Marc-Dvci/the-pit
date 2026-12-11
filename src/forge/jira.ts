@@ -190,6 +190,32 @@ export class ForgeJira implements JiraPort {
     return start;
   }
 
+  /**
+   * Deletes the app's own comments on a work item (filings and results from an earlier demo), never
+   * anyone else's. Returns how many went. Used when the demo company is reloaded.
+   */
+  async clearOwnComments(key: string) {
+    const me = await api.asApp().requestJira(route`/rest/api/3/myself`);
+    if (!me.ok) return 0;
+    const appId = ((await me.json()) as { accountId?: string }).accountId;
+    const res = await api
+      .asApp()
+      .requestJira(route`/rest/api/3/issue/${key}/comment?maxResults=100&orderBy=created`);
+    if (!res.ok || !appId) return 0;
+    const page = (await res.json()) as {
+      comments?: { id: string; author?: { accountId?: string } }[];
+    };
+    let gone = 0;
+    for (const c of page.comments ?? []) {
+      if (c.author?.accountId !== appId) continue;
+      const del = await api
+        .asApp()
+        .requestJira(route`/rest/api/3/issue/${key}/comment/${c.id}`, { method: "DELETE" });
+      if (del.ok) gone += 1;
+    }
+    return gone;
+  }
+
   async comment(key: string, text: string) {
     const res = await api.asApp().requestJira(route`/rest/api/3/issue/${key}/comment`, {
       method: "POST",

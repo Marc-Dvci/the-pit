@@ -9,6 +9,7 @@ import { kvs } from "@forge/kvs";
 import { DEMO_ISSUES, seedDemo } from "../app/demo";
 import type { StorePort } from "../app/ports";
 import { addDays, dayIn } from "../core/time";
+import { ForgeJira } from "./jira";
 
 type DemoState = {
   projectKey: string;
@@ -254,8 +255,11 @@ export async function demoStep(
       break;
     }
     case 4: {
-      const done = await chunked(DEMO_ISSUES, s.cursor ?? 0, until, (it) =>
-        call(route`/rest/api/3/issue/${s.issues![it.ref]!.key}`, {
+      const app = new ForgeJira("app");
+      const done = await chunked(DEMO_ISSUES, s.cursor ?? 0, until, async (it) => {
+        // A reload starts clean: the filings and results The Pit posted last time go.
+        await app.clearOwnComments(s.issues![it.ref]!.key).catch(() => 0);
+        return call(route`/rest/api/3/issue/${s.issues![it.ref]!.key}`, {
           method: "PUT",
           body: {
             fields: {
@@ -276,8 +280,8 @@ export async function demoStep(
               },
             },
           }).catch(() => undefined),
-        ),
-      );
+        );
+      });
       s.cursor = done < DEMO_ISSUES.length ? done : 0;
       finished = done >= DEMO_ISSUES.length;
       break;
