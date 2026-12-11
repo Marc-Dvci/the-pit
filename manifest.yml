@@ -1,0 +1,351 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  storage:
+    entities:
+      - name: market
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+      - name: wallet
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+      - name: position
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          marketId:
+            type: string
+          traderId:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+          - marketId
+          - traderId
+      - name: bounty
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+      - name: potato
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+      - name: draft
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+      - name: acca
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+      - name: trade
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          marketId:
+            type: string
+          at:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+          - name: by-time
+            partition:
+              - scope
+            range:
+              - at
+          - name: by-market
+            partition:
+              - marketId
+            range:
+              - at
+      - name: filing
+        attributes:
+          version:
+            type: integer
+          scope:
+            type: string
+          marketId:
+            type: string
+          at:
+            type: string
+          data:
+            type: any
+        indexes:
+          - scope
+          - name: by-time
+            partition:
+              - scope
+            range:
+              - at
+          - name: by-market
+            partition:
+              - marketId
+            range:
+              - at
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - storage:app
+    - write:app-data:jira
+    - read:board-scope:jira-software
+    - write:board-scope:jira-software
+    - read:sprint:jira-software
+    - write:sprint:jira-software
+    - read:issue-details:jira
+    - read:jql:jira
+    - read:project:jira
+  content:
+    styles:
+      - unsafe-inline
+modules:
+  jira:issuePanel:
+    - key: pit-panel
+      title: The Pit
+      icon: resource:assets;icon.svg
+      resource: app
+      resolver:
+        function: resolver
+  jira:globalPage:
+    - key: pit-floor
+      title: The Pit
+      icon: resource:assets;icon.svg
+      resource: app
+      resolver:
+        function: resolver
+  jira:adminPage:
+    - key: pit-get-started
+      title: The Pit
+      resource: app
+      resolver:
+        function: resolver
+      useAsGetStarted: true
+    - key: pit-admin
+      title: The Pit
+      resource: app
+      resolver:
+        function: resolver
+  jira:customField:
+    - key: pit-odds
+      name: Odds
+      description: The Pit's price that this work item is done by its due date, in percent. Set by the market, not by hand.
+      type: number
+      readOnly: true
+  trigger:
+    - key: pit-issue-events
+      function: on-issue
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+    - key: pit-version-events
+      function: on-version
+      events:
+        - avi:jira:released:version
+        - avi:jira:updated:version
+    - key: pit-sprint-events
+      function: on-sprint
+      events:
+        - avi:jira-software:closed:sprint
+  scheduledTrigger:
+    - key: pit-hourly-sweep
+      function: sweep
+      interval: hour
+  action:
+    - key: pit-quote
+      name: Get the odds
+      function: fn-quote
+      actionVerb: GET
+      description:
+        Odds that a Jira work item is done by its due date, the house's base-rate line, the inside
+        view, the early warning and insider filings. With no work item, lists open books, widest
+        inside view first.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: For example BRL-1. Defaults to the work item the agent is opened from.
+        marketId:
+          title: Market ID
+          type: string
+          required: false
+          description: A market ID from an earlier answer, for books not tied to one work item.
+        limit:
+          title: How many books
+          type: integer
+          required: false
+          description: Books to list when no work item is given. 8 when omitted.
+    - key: pit-bet
+      name: Place a bet
+      function: fn-bet
+      actionVerb: CREATE
+      description:
+        Place a play-money bet on a book, from the agent's own wallet, acting for the person using it.
+        Side "back" bets it happens, "lay" bets it does not. If that person is an insider (the
+        assignee), the bet is filed on the work item. Chips never become money.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The work item whose book to bet on. Defaults to the work item the agent is opened from.
+        marketId:
+          title: Market ID
+          type: string
+          required: false
+          description: A market ID, for release, sprint or count books.
+        side:
+          title: Side
+          type: string
+          required: true
+          description: back or lay.
+        chips:
+          title: Stake in chips
+          type: integer
+          required: true
+          description: Between 1 and 200 chips.
+        outcome:
+          title: Range
+          type: integer
+          required: false
+          description: For books with ranges, the index of the range to back, starting at 0.
+    - key: pit-open
+      name: Open a book on a work item
+      function: fn-open
+      actionVerb: CREATE
+      description:
+        Open a book on whether a Jira work item is done by its due date. Clive sets the opening line
+        from how long similar work took. The work item needs a due date.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: For example BRL-12.
+    - key: pit-form
+      name: Read the form guide
+      function: fn-form
+      actionVerb: GET
+      description:
+        The form guide ranks forecasters, people and agents together, by calibration (Brier score)
+        on settled books, and names who holds the naming rights to the next release.
+      inputs:
+        limit:
+          title: Rows
+          type: integer
+          required: false
+          description: Rows to return. 10 when omitted.
+  rovo:skill:
+    - key: pit-odds-skill
+      source:
+        dir: prompts/the-pit-odds
+      dependencies:
+        tools:
+          - pit-quote
+          - pit-bet
+          - pit-open
+          - pit-form
+  rovo:agent:
+    - key: pit-bookie
+      name: The Bookie
+      icon: resource:assets;icon.svg
+      description:
+        The Pit's bookmaker. Quotes the odds on your work, explains why a price moved, takes your
+        bets (play money only) and reads the form guide. Deadpan throughout.
+      prompt: resource:prompts;bookie.md
+      conversationStarters:
+        - What are the odds on this one?
+        - Where does the room disagree with Clive most?
+        - Put 20 chips against this being done on time.
+        - Who is top of the form guide?
+      actions:
+        - pit-quote
+        - pit-bet
+        - pit-open
+        - pit-form
+      skills:
+        - pit-odds-skill
+  rovo:mcp:
+    - key: pit-mcp
+      name: The Pit
+      tools:
+        - pit-quote
+        - pit-bet
+        - pit-open
+        - pit-form
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-issue
+      handler: index.onIssue
+    - key: on-version
+      handler: index.onVersion
+    - key: on-sprint
+      handler: index.onSprint
+    - key: sweep
+      handler: index.sweep
+    - key: fn-quote
+      handler: index.quoteAction
+    - key: fn-bet
+      handler: index.betAction
+    - key: fn-open
+      handler: index.openAction
+    - key: fn-form
+      handler: index.formAction
+resources:
+  - key: app
+    path: static/app
+  - key: assets
+    path: static/assets
+  - key: prompts
+    path: prompts
