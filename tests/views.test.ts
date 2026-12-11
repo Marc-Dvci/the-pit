@@ -118,7 +118,9 @@ describe("a market card", () => {
 
   it("says a voided book refunded everyone", () => {
     const c = card(market({ status: "void" }));
-    expect(c.settleLine).toBe("Void. All stakes refunded. Nobody won, which is very British.");
+    expect(c.settleLine).toBe(
+      "Stewards' enquiry: the goalposts moved. All stakes refunded. Nobody won, which is very British.",
+    );
   });
 
   it("gives an open book no settle line", () => {

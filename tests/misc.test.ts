@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filingText, insideViewLine, pick, settleLine } from "../src/core/copy";
+import { filingText, insideViewLine, pick, raceCall, settleLine } from "../src/core/copy";
 import { brier, formGuide, formNote } from "../src/core/scoring";
 import {
   addDays,
@@ -159,6 +159,43 @@ describe("The Pit's voice", () => {
         }),
       ),
     ).toBe('Settled on "b". 2 matched.');
+  });
+
+  it.each([
+    [
+      0.73,
+      0.19,
+      "In Progress",
+      "BRL-1 is drifting like a shopping trolley, out from 4/11 to 9/2. The ticket still says In Progress.",
+    ],
+    [0.73, 0.19, undefined, "BRL-1 is drifting like a shopping trolley, out from 4/11 to 9/2."],
+    [
+      0.5,
+      0.38,
+      "In Progress",
+      "BRL-1 is easing, evens out to 13/8. Somebody in the paddock has seen something.",
+    ],
+    [0.5, 0.54, "In Progress", "BRL-1 is going nowhere at 5/6. Much like the ticket."],
+    [0.4, 0.55, "To Do", "BRL-1 is shortening, 6/4 in to 5/6. Somebody has seen it working."],
+    [
+      0.3,
+      0.8,
+      "To Do",
+      "BRL-1 is steaming in, 9/4 in to 1/4. The ticket says To Do. The money says done.",
+    ],
+    [0.3, 0.8, undefined, "BRL-1 is steaming in, 9/4 in to 1/4. The money says done."],
+  ])("calls a book that moved from %s to %s like a race (status %s)", (from, to, status, line) => {
+    expect(raceCall("BRL-1", from, to, status)).toBe(line);
+  });
+
+  it("calls the edges of each band the same way every time", () => {
+    expect(raceCall("X", 0.5, 0.25)).toContain("drifting");
+    expect(raceCall("X", 0.5, 0.42)).toContain("easing");
+    expect(raceCall("X", 0.5, 0.43)).toContain("going nowhere");
+    expect(raceCall("X", 0.5, 0.57)).toContain("going nowhere");
+    expect(raceCall("X", 0.5, 0.58)).toContain("shortening");
+    expect(raceCall("X", 0.5, 0.75)).toContain("steaming in");
+    expect(raceCall("X", 0, 1)).toBe("X is steaming in, 100/1 in to 1/100. The money says done.");
   });
 
   it("reads the inside view in words", () => {

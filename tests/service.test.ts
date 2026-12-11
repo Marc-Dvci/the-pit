@@ -55,6 +55,20 @@ describe("the floor", () => {
     expect(floor.potatoes[0]!.toId).toBe("you");
   });
 
+  it("has the commentator call Clive's nap against the work item's Jira status", async () => {
+    const floor = await pit.floor(me);
+    const k = key("double-charge");
+    expect(floor.commentary).toMatch(new RegExp(`^${k} is drifting like a shopping trolley`));
+    expect(floor.commentary).toContain(`The ticket still says ${issue(k).statusName}.`);
+  });
+
+  it("stops calling the race once the work item is done", async () => {
+    const k = key("double-charge");
+    issue(k).statusCategory = "done";
+    issue(k).statusName = "Done";
+    expect((await pit.floor(me)).commentary).not.toContain("still says");
+  });
+
   it("tops a wallet up once a week, never past the ceiling", async () => {
     await pit.floor(me);
     clock = addDays(clock, 7);
@@ -71,6 +85,8 @@ describe("a book on a work item", () => {
   it("shows the crash: the room fell below evens six days before Jira flagged it", async () => {
     const view = await pit.market(me, { issueKey: key("double-charge") });
     expect(view.market!.outcomes[0]!.percent).toBe(19);
+    expect(view.market!.call).toContain("drifting like a shopping trolley");
+    expect(view.market!.call).toContain("to 9/2. The ticket still says In Progress.");
     expect(view.market!.inside.points).toBeLessThan(-40);
     expect(view.market!.earlyWarning!.days).toBeGreaterThanOrEqual(5.9);
     expect(view.market!.filings[0]!.text).toContain("Priya, then the assignee, laid 70 chips");

@@ -294,6 +294,15 @@ export class Pit {
     );
     const accas = (await this.store.accas()).sort((a, b) => b.placedAt.localeCompare(a.placedAt));
     const zone = settings.timeZone ?? "UTC";
+    const cards = open
+      .map((m) => card(m))
+      .sort((a, b) => Math.abs(b.inside.points) - Math.abs(a.inside.points));
+    const nap = cards.find((c) => c.outcomes.length === 2);
+    const napIssue = nap?.issueKey ? await this.jira.issue(nap.issueKey) : null;
+    const commentary =
+      nap && napIssue && napIssue.statusCategory !== "done"
+        ? card(byId.get(nap.id)!, napIssue.statusName).call
+        : (nap?.call ?? "");
     return {
       me: {
         ...walletView(me),
@@ -314,8 +323,9 @@ export class Pit {
         .filter((a) => a.status === "open")
         .slice(0, 6)
         .map(accaView),
-      markets: open.map(card).sort((a, b) => Math.abs(b.inside.points) - Math.abs(a.inside.points)),
-      settled: settled.map(card),
+      markets: cards,
+      commentary,
+      settled: settled.map((m) => card(m)),
       tape: tape(
         trades.filter((t) => byId.has(t.marketId)),
         byId,
@@ -387,7 +397,7 @@ export class Pit {
     return {
       me: walletView(me),
       market: {
-        ...card(m),
+        ...card(m, issue && issue.statusCategory !== "done" ? issue.statusName : undefined),
         history: m.history,
         house: m.house,
         outcomesDef: m.outcomes,
@@ -1875,7 +1885,7 @@ export class Pit {
       .filter(
         (m) => m.status === "open" && (!input.issueKey || m.subject.issueKey === input.issueKey),
       )
-      .map(card)
+      .map((m) => card(m))
       .sort((a, b) => Math.abs(b.inside.points) - Math.abs(a.inside.points))
       .slice(0, Math.min(20, Math.max(1, input.limit ?? 8)))
       .map((c) => ({ ...c, spark: [] }));

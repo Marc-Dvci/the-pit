@@ -1045,6 +1045,26 @@ a:focus-visible {
   color: var(--chalk);
 }
 
+.call {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--chalk);
+  font-style: italic;
+}
+
+.nap-text .call {
+  margin-top: 4px;
+}
+
+.call-tag {
+  font-family: var(--hand);
+  font-style: normal;
+  font-size: 18px;
+  color: var(--gold);
+  margin-right: 6px;
+}
+
 .on-break {
   margin: 12px 0 0;
   padding: 9px 14px;

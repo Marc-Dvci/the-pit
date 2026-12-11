@@ -4,7 +4,7 @@
  */
 import { PENCE } from "./ledger";
 import type { Market, Trade } from "./model";
-import { percent } from "./odds";
+import { oddsLabel, percent } from "./odds";
 
 export function pick<T>(lines: readonly T[], seed: string): T {
   let h = 2166136261;
@@ -68,7 +68,7 @@ export const SETTLED_NO = [
 
 export function settleLine(market: Market): string {
   if (market.status === "void")
-    return "Void. All stakes refunded. Nobody won, which is very British.";
+    return "Stewards' enquiry: the goalposts moved. All stakes refunded. Nobody won, which is very British.";
   if (market.winner === undefined) return "";
   if (market.outcomes.length !== 2)
     return `Settled on "${market.outcomes[market.winner]!.label}". ${market.settleNote ?? ""}`.trim();
@@ -82,6 +82,27 @@ export function insideViewLine(points: number, label: string): string {
   return points > 0
     ? `The room is ${size} keener on "${label}" than the base rates. Somebody knows something.`
     : `The room is ${size} gloomier on "${label}" than the base rates. Somebody knows something.`;
+}
+
+const callOdds = (p: number) =>
+  oddsLabel(Math.min(0.99, Math.max(0.01, p))).replace("Evens", "evens");
+
+/**
+ * The commentator's call on a two-way book: how far the room's price has travelled since the book
+ * opened, in whole points, in the language of the rails. `status` is the work item's Jira status, quoted only when the
+ * price has run away from it.
+ */
+export function raceCall(name: string, from: number, to: number, status?: string): string {
+  const a = callOdds(from);
+  const b = callOdds(to);
+  const move = percent(to) - percent(from);
+  if (move <= -25)
+    return `${name} is drifting like a shopping trolley, out from ${a} to ${b}.${status ? ` The ticket still says ${status}.` : ""}`;
+  if (move <= -8)
+    return `${name} is easing, ${a} out to ${b}. Somebody in the paddock has seen something.`;
+  if (move < 8) return `${name} is going nowhere at ${b}. Much like the ticket.`;
+  if (move < 25) return `${name} is shortening, ${a} in to ${b}. Somebody has seen it working.`;
+  return `${name} is steaming in, ${a} in to ${b}.${status ? ` The ticket says ${status}. The money says done.` : " The money says done."}`;
 }
 
 export const POTATO_REFUSED_ROUND = "The house has seen enough. Somebody take the potato.";

@@ -155,6 +155,11 @@ export function Floor() {
             {nap.summary ? `· ${nap.summary} · ` : "· "}
             the room says {nap.outcomes[0]!.percent}%, Clive says{" "}
             {Math.round(nap.outcomes[0]!.house * 100)}%. One of them knows something.
+            {data.commentary && (
+              <span className="call">
+                <span className="call-tag">The call</span> {data.commentary}
+              </span>
+            )}
           </span>
           <span className="prices">
             <PriceButton card={nap} i={0} flash={flash[nap.id]?.[0]} />

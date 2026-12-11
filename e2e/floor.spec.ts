@@ -21,6 +21,9 @@ test.describe("the floor", () => {
 
     await expect(page.locator(".nap-tag")).toHaveText("Clive's nap");
     await expect(page.locator(".nap")).toContainText("Clive says");
+    await expect(page.locator(".nap .call")).toContainText(
+      /The call BRL-1 is drifting like a shopping trolley, out from \S+ to 9\/2\. The ticket still says In Progress\./,
+    );
   });
 
   test("the odds format switches a price between fractional, decimal and percent", async ({

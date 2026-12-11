@@ -101,6 +101,11 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
         {m.question}
       </div>
       {m.summary && <div className="summary">{m.summary}</div>}
+      {m.call && (
+        <p className="call">
+          <span className="call-tag">The call</span> {m.call}
+        </p>
+      )}
 
       {binary ? (
         <div className="big">

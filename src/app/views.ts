@@ -1,5 +1,5 @@
 /** What the screens, Rovo and MCP see: plain data built from stored records, with odds and words. */
-import { insideViewLine, settleLine } from "../core/copy";
+import { insideViewLine, raceCall, settleLine } from "../core/copy";
 import { insideView } from "../core/house";
 import { prices } from "../core/lmsr";
 import type { Filing, Market, Position, Trade, Wallet } from "../core/model";
@@ -30,6 +30,8 @@ export type MarketCard = {
   closesAt: string;
   outcomes: OutcomeView[];
   inside: { outcome: number; points: number; line: string };
+  /** The commentator's call on a two-way book, from its first price to now. */
+  call: string;
   houseNote: string;
   volume: number;
   trades: number;
@@ -43,9 +45,11 @@ export type MarketCard = {
 
 const safeP = (p: number) => Math.min(0.99, Math.max(0.01, p));
 
-export function card(m: Market): MarketCard {
+/** `status` is the work item's Jira status, when the caller has it, for the commentator. */
+export function card(m: Market, status?: string): MarketCard {
   const p = prices(m.book);
   const inside = insideView(p, m.house.p);
+  const first = m.history[0]?.p[0] ?? m.house.p[0] ?? p[0]!;
   return {
     id: m.id,
     kind: m.kind,
@@ -69,6 +73,10 @@ export function card(m: Market): MarketCard {
       ...inside,
       line: insideViewLine(inside.points, m.outcomes[inside.outcome]?.label ?? ""),
     },
+    call:
+      m.outcomes.length === 2 && m.status === "open"
+        ? raceCall(m.subject.issueKey ?? m.subject.versionName ?? "This one", first, p[0]!, status)
+        : "",
     houseNote: m.house.note,
     volume: m.volume,
     trades: m.trades,
