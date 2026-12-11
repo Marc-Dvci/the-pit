@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/9c430418-abc4-4ba7-8c93-002d450448de
   runtime:
     name: nodejs24.x
     memoryMB: 256
@@ -178,7 +178,8 @@ modules:
   jira:customField:
     - key: pit-odds
       name: Odds
-      description: The Pit's price that this work item is done by its due date, in percent. Set by the market, not by hand.
+      description: The Pit's price that this work item is done by its due date, in
+        percent. Set by the market, not by hand.
       type: number
       readOnly: true
   trigger:
@@ -205,21 +206,22 @@ modules:
       name: Get the odds
       function: fn-quote
       actionVerb: GET
-      description:
-        Odds that a Jira work item is done by its due date, the house's base-rate line, the inside
-        view, the early warning and insider filings. With no work item, lists open books, widest
-        inside view first.
+      description: Odds that a Jira work item is done by its due date, the house's
+        base-rate line, the inside view, the early warning and insider filings.
+        With no work item, lists open books, widest inside view first.
       inputs:
         issueKey:
           title: Work item key
           type: string
           required: false
-          description: For example BRL-1. Defaults to the work item the agent is opened from.
+          description: For example BRL-1. Defaults to the work item the agent is opened
+            from.
         marketId:
           title: Market ID
           type: string
           required: false
-          description: A market ID from an earlier answer, for books not tied to one work item.
+          description: A market ID from an earlier answer, for books not tied to one work
+            item.
         limit:
           title: How many books
           type: integer
@@ -229,16 +231,17 @@ modules:
       name: Place a bet
       function: fn-bet
       actionVerb: CREATE
-      description:
-        Place a play-money bet on a book, from the agent's own wallet, acting for the person using it.
-        Side "back" bets it happens, "lay" bets it does not. If that person is an insider (the
-        assignee), the bet is filed on the work item. Chips never become money.
+      description: Place a play-money bet on a book, from the agent's own wallet,
+        acting for the person using it. Side "back" bets it happens, "lay" bets
+        it does not. If that person is an insider (the assignee), the bet is
+        filed on the work item. Chips never become money.
       inputs:
         issueKey:
           title: Work item key
           type: string
           required: false
-          description: The work item whose book to bet on. Defaults to the work item the agent is opened from.
+          description: The work item whose book to bet on. Defaults to the work item the
+            agent is opened from.
         marketId:
           title: Market ID
           type: string
@@ -263,9 +266,9 @@ modules:
       name: Open a book on a work item
       function: fn-open
       actionVerb: CREATE
-      description:
-        Open a book on whether a Jira work item is done by its due date. Clive sets the opening line
-        from how long similar work took. The work item needs a due date.
+      description: Open a book on whether a Jira work item is done by its due date.
+        Clive sets the opening line from how long similar work took. The work
+        item needs a due date.
       inputs:
         issueKey:
           title: Work item key
@@ -276,9 +279,9 @@ modules:
       name: Read the form guide
       function: fn-form
       actionVerb: GET
-      description:
-        The form guide ranks forecasters, people and agents together, by calibration (Brier score)
-        on settled books, and names who holds the naming rights to the next release.
+      description: The form guide ranks forecasters, people and agents together, by
+        calibration (Brier score) on settled books, and names who holds the
+        naming rights to the next release.
       inputs:
         limit:
           title: Rows
@@ -299,9 +302,9 @@ modules:
     - key: pit-bookie
       name: The Bookie
       icon: resource:assets;icon.svg
-      description:
-        The Pit's bookmaker. Quotes the odds on your work, explains why a price moved, takes your
-        bets (play money only) and reads the form guide. Deadpan throughout.
+      description: The Pit's bookmaker. Quotes the odds on your work, explains why a
+        price moved, takes your bets (play money only) and reads the form guide.
+        Deadpan throughout.
       prompt: resource:prompts;bookie.md
       conversationStarters:
         - What are the odds on this one?
