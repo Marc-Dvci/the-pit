@@ -1,0 +1,146 @@
+/**
+ * The Pit's voice. Every line is picked deterministically from a seed, so the same event always reads
+ * the same way and tests can pin it.
+ */
+import { PENCE } from "./ledger";
+import type { Market, Trade } from "./model";
+import { percent } from "./odds";
+
+export function pick<T>(lines: readonly T[], seed: string): T {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return lines[Math.abs(h) % lines.length]!;
+}
+
+const FILING_CODA = [
+  "The Pit takes no view. The Pit is, however, writing it down.",
+  "This is entirely allowed. That is rather the point.",
+  "Nobody is in trouble. Somebody may be in a meeting.",
+  "The market thanks them for their candour.",
+  "Draw your own conclusions. Everyone else will.",
+] as const;
+
+/** The insider filing posted on the work item when someone with inside knowledge trades it. */
+export function filingText(trade: Trade, market: Market, role: string): string {
+  const chips = Math.round(trade.pence / PENCE);
+  const label = market.outcomes[trade.outcome]?.label ?? "";
+  const from = percent(trade.before[trade.outcome] ?? 0);
+  const to = percent(trade.after[trade.outcome] ?? 0);
+  const action =
+    trade.side === "cash-out"
+      ? `cashed out of this book for ${chips} chips`
+      : market.outcomes.length === 2
+        ? trade.side === "lay"
+          ? `laid ${chips} chips against it`
+          : `backed it with ${chips} chips`
+        : `backed "${label}" with ${chips} chips`;
+  const yesFrom = percent(trade.before[0] ?? 0);
+  const yesTo = percent(trade.after[0] ?? 0);
+  const move =
+    trade.side === "cash-out"
+      ? ""
+      : market.outcomes.length === 2
+        ? ` The market's view of it happening went from ${yesFrom}% to ${yesTo}%.`
+        : ` The price of "${label}" moved from ${from}% to ${to}%.`;
+  return `INSIDER FILING. ${trade.traderName}, ${role}, ${action}.${move} ${pick(FILING_CODA, trade.id)}`;
+}
+
+export const EMPTY_FLOOR = [
+  "No books open. The room is quiet. Too quiet.",
+  "Nothing to bet on. Either everything is on time or nobody has looked.",
+  "The board is empty. Clive is reading the paper.",
+] as const;
+
+export const SETTLED_YES = [
+  "Delivered. Against several people's better judgement.",
+  "It shipped. Somebody owes somebody a pint.",
+  "Done on time. Nobody saw that coming, except the people who did.",
+] as const;
+
+export const SETTLED_NO = [
+  "Not delivered. The market knew. The status field did not.",
+  "Missed. The room called it. The roadmap did not.",
+  "Late, as forecast. The Pit takes no pleasure in this. Some pleasure.",
+] as const;
+
+export function settleLine(market: Market): string {
+  if (market.status === "void")
+    return "Void. All stakes refunded. Nobody won, which is very British.";
+  if (market.winner === undefined) return "";
+  if (market.outcomes.length !== 2)
+    return `Settled on "${market.outcomes[market.winner]!.label}". ${market.settleNote ?? ""}`.trim();
+  return pick(market.winner === 0 ? SETTLED_YES : SETTLED_NO, market.id);
+}
+
+/** What a big gap between the room and Clive reads as. */
+export function insideViewLine(points: number, label: string): string {
+  if (Math.abs(points) < 5) return "The room agrees with Clive. For once.";
+  const size = Math.abs(points) >= 20 ? "far" : "rather";
+  return points > 0
+    ? `The room is ${size} keener on "${label}" than the base rates. Somebody knows something.`
+    : `The room is ${size} gloomier on "${label}" than the base rates. Somebody knows something.`;
+}
+
+export const POTATO_REFUSED_ROUND = "The house has seen enough. Somebody take the potato.";
+
+/** Clive's thought for the day on the floor, one per calendar day. */
+export const CLIVE_SAYS = [
+  "Every ticket is two days from done. It has been two days from done since October.",
+  "The base rate does not care how confident the stand-up sounded.",
+  "A due date is a forecast that forgot it was a forecast.",
+  "I have never once been surprised by a migration. Disappointed, often.",
+  "Optimism is free. That is why I price it at nothing.",
+  "The status field is written by the person with the least reason to say late.",
+  "In my experience, 'nearly there' is a range, not a place.",
+  "I do not have feelings about your sprint. I have seventeen data points.",
+  "Back the work, not the person. The person is lovely. The work is late.",
+  "When the room and I disagree, one of us knows something. It is usually the room.",
+] as const;
+
+export const cliveSays = (day: string) => pick(CLIVE_SAYS, day);
+
+/** How the demo team answers a bet on a demo book. */
+export const ROOM_ANSWERS: Record<string, (chips: number, odds: string) => string> = {
+  "demo:priya": (n, o) => `Priya lays ${n} straight back at ${o}. She has read the code.`,
+  "demo:tom": (n, o) => `Tom backs it for ${n} at ${o}. Tom backs everything. It is his charm.`,
+  "demo:aoife": (n, o) => `Aoife follows you in for ${n} at ${o}. She likes a crowd.`,
+  "demo:dev": (n, o) =>
+    `Dev takes the other side for ${n} at ${o}. He is on call and has a feeling.`,
+};
+
+/** The line on a slip that landed. */
+export const WON = [
+  "Paid in full. Clive has asked for a recount.",
+  "Winner. Act like you have been here before.",
+  "Right, and early. The most annoying combination.",
+  "The market thanks you for your service. The roadmap does not know you exist.",
+] as const;
+
+/** The line on a slip that did not. */
+export const LOST = [
+  "Lost. The chips have gone to a better place: the house.",
+  "Not this time. The ticket did exactly what tickets do.",
+  "Wrong, but wrong early, which is a kind of right.",
+  "Unlucky. Clive would like you to know he had it at the base rate.",
+] as const;
+
+export const BREAK_TAKEN = [
+  "Break taken. The tickets will still be there. That is the problem with tickets.",
+  "Off you go. The Pit will be here, being right about your sprint.",
+  "Very sensible. Clive approves, in so far as Clive approves of anything.",
+] as const;
+
+export function coolingOffLine(until: string, timeZone = "UTC"): string {
+  const when = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(until));
+  return `You are on a break until ${when}. The Pit respects that. Your tickets do not.`;
+}

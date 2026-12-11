@@ -1,0 +1,60 @@
+{
+  "name": "the-pit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A play-money prediction market inside Jira: bet on your own delivery, settled by JQL, paid in work privileges.",
+  "author": "Marc Donovici",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "build:replay": "vite build --mode replay",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/tests.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/lint.mjs",
+    "format": "prettier --write src tests e2e scripts *.ts *.json manifest.yml",
+    "format:check": "prettier --check src tests e2e scripts *.ts *.json manifest.yml",
+    "test:browser": "playwright test",
+    "manifest": "node scripts/manifest.cjs",
+    "audit": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run manifest",
+    "deploy": "npm run build && forge deploy -e production"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@fontsource/caveat-brush": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/oswald": "5.3.1",
+    "@forge/api": "8.6.0",
+    "@forge/bridge": "7.5.0",
+    "@forge/kvs": "2.1.4",
+    "@forge/realtime": "1.0.3",
+    "@forge/resolver": "2.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@forge/manifest": "13.10.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "@vitest/coverage-v8": "5.0.5",
+    "fast-check": "4.11.0",
+    "prettier": "3.9.10",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  },
+  "overrides": {
+    "glob": "^14.0.2",
+    "minimatch": "^11.0.1"
+  }
+}

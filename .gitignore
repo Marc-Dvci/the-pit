@@ -1,0 +1,11 @@
+node_modules/
+static/app/
+dist-replay/
+.forge/
+.local/
+.env*
+!.env.example
+test-results/
+playwright-report/
+coverage/
+*.log
