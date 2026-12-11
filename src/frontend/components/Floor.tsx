@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Pit } from "../../app/pit";
 import type { MarketCard } from "../../app/views";
 import { formNote } from "../../core/scoring";
-import { call, openIssue } from "../api";
+import { call, openBackOffice, openIssue } from "../api";
 import { countdown, price, useSlip, useTick, type OddsFormat } from "../slip";
 import { Book } from "./Book";
 import { Celebrate, Toasts } from "./Celebrate";
@@ -508,10 +508,13 @@ function Responsible({ onBreak, reload }: { onBreak: boolean; reload: () => Prom
   return (
     <footer className="responsible">
       <div>
-        <strong>When the fun stops, stop.</strong> When the sprint stops, also stop. Chips are play
-        money: they cannot be bought, sold or turned into anything but first pick of the work. If
-        you catch yourself checking the odds on your own ticket at two in the morning, that is
-        called caring about your job, and it is also a sign to log off.
+        <strong>When the sprint stops, stop.</strong> Chips are play money: they cannot be bought,
+        sold or turned into anything but first pick of the work. If you catch yourself checking the
+        odds on your own ticket at two in the morning, that is called caring about your job, and it
+        is also a sign to log off.{" "}
+        <button className="link-sm back-office" onClick={() => void openBackOffice()}>
+          Back office
+        </button>
       </div>
       {!onBreak &&
         (asking ? (

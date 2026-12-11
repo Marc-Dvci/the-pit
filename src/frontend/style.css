@@ -2003,3 +2003,10 @@ a:focus-visible {
     align-items: flex-start;
   }
 }
+
+.link-sm.back-office {
+  font-family: var(--body);
+  font-size: 13px;
+  color: var(--chalk);
+  margin-left: 4px;
+}

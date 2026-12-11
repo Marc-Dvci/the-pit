@@ -53,6 +53,18 @@ export async function surface(): Promise<Surface> {
   return { kind: "floor" };
 }
 
+/** The back office: Jira settings > Apps > The Pit, found from this app's own extension id. */
+export async function openBackOffice() {
+  if (!isForge) {
+    window.location.hash = "#/admin";
+    return;
+  }
+  const { view, router } = await import("@forge/bridge");
+  const ctx = (await view.getContext()) as { localId?: string; environmentId?: string };
+  const m = /extension\/([0-9a-f-]{36})\/([0-9a-f-]{36})\//.exec(ctx.localId ?? "");
+  if (m) await router.open(`/jira/settings/apps/${m[1]}/${m[2]}`);
+}
+
 export async function openIssue(key: string) {
   if (!isForge) {
     window.location.hash = `#/panel/${key}`;
