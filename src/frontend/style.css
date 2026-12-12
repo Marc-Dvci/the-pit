@@ -842,6 +842,19 @@ a:focus-visible {
   min-width: 80px;
 }
 
+.field input[type="checkbox"] {
+  min-width: 0;
+  accent-color: var(--gold);
+}
+
+.opening {
+  max-width: 560px;
+}
+
+.opening .empty {
+  padding-bottom: 4px;
+}
+
 .field label {
   font-size: 13px;
   color: var(--chalk-dim);
@@ -2116,6 +2129,7 @@ a:focus-visible {
   margin: 0;
   padding: 6px 0 7px;
   text-align: center;
+  text-wrap: balance;
   font-style: italic;
   font-size: 17px;
   border-bottom: 3px solid var(--paper-ink);
@@ -2346,6 +2360,13 @@ a:focus-visible {
 @container paper (max-width: 560px) {
   .lead-cols {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .paper-strap {
+    font-size: 15px;
+  }
+  .paper figure svg {
+    max-height: 150px;
   }
 }
 

@@ -182,7 +182,17 @@ export function Floor() {
         <div className="floor">
           <div>
             {data.markets.length === 0 ? (
-              <p className="empty">No books open. The room is quiet. Too quiet.</p>
+              <div className="opening">
+                <p className="empty">No books open. The room is quiet. Too quiet.</p>
+                <p>
+                  Load the demo company into an empty Scrum project and the shop opens with ten days
+                  of trading behind it. Or name your own projects in the house rules, and every work
+                  item with a due date gets a book.
+                </p>
+                <button className="chalk-btn solid" onClick={() => void openBackOffice()}>
+                  Open the back office
+                </button>
+              </div>
             ) : (
               <table className="board">
                 <caption className="sr-only">
