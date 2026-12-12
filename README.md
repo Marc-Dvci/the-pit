@@ -193,7 +193,7 @@ Measured on the production install, on a Jira site with Rovo, 12 December 2026, 
 | Place a bet: receipt printed, the demo team's answer on it | 2.4 s on four runs |
 | The same price moving in a second open window | 0.0 to 1.0 s after the receipt |
 | Work item moved to Done: book settled and the result commented in Jira | 2.3 to 3.1 s |
-| Work item moved to Done: winner's screen on the open floor | 3.4 to 5.4 s |
+| Work item moved to Done: winner's screen on the open floor | 3.4 to 6.4 s |
 | The Bookie in Rovo, "What should I chase before stand-up?": the full answer | 12.6 s |
 | The Bookie, "Yes, flag BRL-5.": Rovo's confirmation card | 4.7 to 5.3 s |
 | MCP client over the Atlassian MCP server | `initialize` 122 to 157 ms, `tools/list` (6 tools) 121 to 479 ms, `pit-paper` 1.8 to 4.5 s, `pit-flag` 4.0 s, `pit-quote` 3.6 s |
