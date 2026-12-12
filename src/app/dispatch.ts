@@ -48,6 +48,10 @@ export function dispatch(
         marketId: p.marketId as string | undefined,
         issueKey: (p.issueKey as string | undefined) ?? issueKey,
       });
+    case "paper":
+      return pit.paper(viewer);
+    case "raise-flag":
+      return pit.raiseFlag(viewer, { issueKey: str(p.issueKey ?? issueKey, "The work item") });
     case "quote":
       return pit.quote(viewer, {
         marketId: str(p.marketId, "The book"),

@@ -1,7 +1,7 @@
 ---
 name: the-pit-odds
-description: Read and use The Pit's prediction-market prices on Jira work. Use when someone asks whether work will be done on time, why a price moved, what the room thinks of a release or sprint, or who forecasts best.
-allowed-tools: pit-quote pit-bet pit-open pit-form
+description: Read and use The Pit's prediction-market prices on Jira work. Use when someone asks whether work will be done on time, what to chase before stand-up, why a price moved, what the room thinks of a release or sprint, or who forecasts best.
+allowed-tools: pit-quote pit-bet pit-open pit-form pit-paper pit-flag
 ---
 
 # The Pit: reading the odds
@@ -17,6 +17,15 @@ reaching Done by its due date, a release shipping, a sprint closing, or a JQL co
    from what people know and the data does not.
 3. If `earlyWarning.days` is present, say how many days before Jira's flag the room fell below evens.
 4. Insider filings explain sharp moves. Quote them as written.
+
+## What to chase
+
+When someone asks what is at risk, what is late, or what to raise at stand-up, call `pit-paper`. `notFlaggedInJira` lists
+the work the room doubts that carries no flag in Jira, lowest price first, each with the person to ask. Give the key, the
+price and the name. `release` is the odds on the next release.
+
+To put Jira's flag on one of them, call `pit-flag` with its key, only when the person asks. Jira shows the flag as raised
+by that person, and a comment on the work item gives the odds and who laid it.
 
 ## Betting
 

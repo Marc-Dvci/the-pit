@@ -3,7 +3,10 @@ import type { MarketCard } from "../../app/views";
 import { onFloorChange } from "../api";
 
 export const chips = (pence: number) =>
-  (pence / 100).toLocaleString("en-GB", { maximumFractionDigits: pence % 100 ? 2 : 0 });
+  (pence / 100).toLocaleString("en-GB", {
+    minimumFractionDigits: pence % 100 ? 2 : 0,
+    maximumFractionDigits: pence % 100 ? 2 : 0,
+  });
 
 export function when(iso: string) {
   return new Intl.DateTimeFormat("en-GB", {

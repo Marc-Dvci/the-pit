@@ -63,6 +63,10 @@ export interface JiraPort {
   stale(projectKey: string, days: number, max: number): Promise<IssueFacts[]>;
   /** When the work item was first flagged or moved to a blocked status, if ever. */
   flaggedAt(key: string): Promise<string | null>;
+  /** Keys of the open work items in a project that carry Jira's flag now. */
+  flagged(projectKey: string): Promise<string[]>;
+  /** Raises Jira's flag on a work item, as the calling user where there is one. */
+  flag(key: string): Promise<void>;
   comment(key: string, text: string): Promise<void>;
   assign(key: string, accountId: string): Promise<void>;
   setOdds(issueId: string, value: number | null): Promise<void>;

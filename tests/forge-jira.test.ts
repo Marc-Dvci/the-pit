@@ -406,6 +406,61 @@ describe("clearOwnComments()", () => {
   });
 });
 
+describe("Jira's flag", () => {
+  const FIELD_LIST = [
+    { id: "customfield_10001", name: "Team" },
+    { id: "customfield_10021", name: "Marqué", clauseNames: ["cf[10021]", "Flagged"] },
+  ];
+
+  it("lists the open work items that carry it now, through JQL", async () => {
+    api.on("POST", "/rest/api/3/search/jql", { body: { issues: [rawIssue()] } });
+
+    expect(await jira().flagged("BRL")).toEqual(["BRL-7"]);
+    expect((last().body as { jql: string }).jql).toBe(
+      'project = "BRL" AND statusCategory != Done AND Flagged IS NOT EMPTY',
+    );
+  });
+
+  it("is raised as the person asking, on the field found by its JQL name", async () => {
+    api.on("GET", "/rest/api/3/field", { body: FIELD_LIST });
+    api.on("PUT", "/rest/api/3/issue/BRL-7", { status: 204 });
+
+    await jira("user").flag("BRL-7");
+
+    expect(last()).toMatchObject({ identity: "user", method: "PUT" });
+    expect(last().body).toEqual({
+      fields: { customfield_10021: [{ value: "Impediment" }] },
+    });
+  });
+
+  it("comes down by clearing the field, and reads the field list once", async () => {
+    api.on("GET", "/rest/api/3/field", { body: FIELD_LIST });
+    api.on("PUT", "/rest/api/3/issue/BRL-7", { status: 204 });
+    const j = jira("user");
+
+    await j.flag("BRL-7");
+    await j.unflag("BRL-7");
+
+    expect(last().body).toEqual({ fields: { customfield_10021: null } });
+    expect(api.calls.filter((c) => c.path === "/rest/api/3/field")).toHaveLength(1);
+  });
+
+  it("says so when the site has no such field, and leaves the work item alone", async () => {
+    api.on("GET", "/rest/api/3/field", { body: [{ id: "customfield_10001", name: "Team" }] });
+
+    await expect(jira().flag("BRL-7")).rejects.toThrow("no Flagged field");
+    await jira().unflag("BRL-7");
+    expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("relays Jira's refusal", async () => {
+    api.on("GET", "/rest/api/3/field", { body: FIELD_LIST });
+    api.on("PUT", "/rest/api/3/issue/BRL-7", { status: 403, body: {} });
+
+    await expect(jira().flag("BRL-7")).rejects.toThrow("a flag on BRL-7 (403)");
+  });
+});
+
 describe("flaggedAt()", () => {
   it("reads one page of the changelog as the user", async () => {
     api.on("GET", "/rest/api/3/issue/BRL-7/changelog?maxResults=100", { body: changelog() });

@@ -175,6 +175,15 @@ modules:
       resource: app
       resolver:
         function: resolver
+  jira:dashboardGadget:
+    - key: pit-gadget
+      title: The Late Edition
+      description: The Pit's front page on your dashboard. What the room doubts, who to
+        ask, and what Jira has no flag on yet.
+      thumbnail: resource:assets;icon.svg
+      resource: app
+      resolver:
+        function: resolver
   jira:customField:
     - key: pit-odds
       name: Odds
@@ -275,6 +284,28 @@ modules:
           type: string
           required: true
           description: For example BRL-12.
+    - key: pit-paper
+      name: Read the Late Edition
+      function: fn-paper
+      actionVerb: GET
+      description: The morning page. The work the room doubts that Jira has no flag on,
+        who to ask about each one, the lead story and the release odds. Use it
+        for what to chase before stand-up.
+      inputs: {}
+    - key: pit-flag
+      name: Flag it in Jira
+      function: fn-flag
+      actionVerb: UPDATE
+      description: Raise Jira's own flag on a work item the room doubts, as the person
+        using it, with the odds and who laid it in a comment. The work item
+        needs an open book and no flag.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: For example BRL-4. Defaults to the work item the agent is opened
+            from.
     - key: pit-form
       name: Read the form guide
       function: fn-form
@@ -298,24 +329,29 @@ modules:
           - pit-bet
           - pit-open
           - pit-form
+          - pit-paper
+          - pit-flag
   rovo:agent:
     - key: pit-bookie
       name: The Bookie
       icon: resource:assets;icon.svg
       description: The Pit's bookmaker. Quotes the odds on your work, explains why a
         price moved, takes your bets (play money only) and reads the form guide.
+        Knows what to chase before stand-up, and flags it in Jira if you ask.
         Deadpan throughout.
       prompt: resource:prompts;bookie.md
       conversationStarters:
+        - What should I chase before stand-up?
         - What are the odds on this one?
         - Where does the room disagree with Clive most?
         - Put 20 chips against this being done on time.
-        - Who is top of the form guide?
       actions:
         - pit-quote
         - pit-bet
         - pit-open
         - pit-form
+        - pit-paper
+        - pit-flag
       skills:
         - pit-odds-skill
   rovo:mcp:
@@ -326,6 +362,8 @@ modules:
         - pit-bet
         - pit-open
         - pit-form
+        - pit-paper
+        - pit-flag
   function:
     - key: resolver
       handler: index.handler
@@ -345,6 +383,10 @@ modules:
       handler: index.openAction
     - key: fn-form
       handler: index.formAction
+    - key: fn-paper
+      handler: index.paperAction
+    - key: fn-flag
+      handler: index.flagAction
 resources:
   - key: app
     path: static/app

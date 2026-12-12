@@ -329,20 +329,13 @@ export async function demoStep(
       s.cursor = done < DEMO_ISSUES.length ? done : 0;
       finished = done >= DEMO_ISSUES.length;
       if (!finished) break;
-      const flagged = DEMO_ISSUES.filter((i) => i.flagged).map((i) => s.issues![i.ref]!.key);
-      const fields = await call<{ id: string; name: string }[]>(route`/rest/api/3/field`);
-      const flag = fields.find((f) => f.name === "Flagged");
-      for (const key of flagged) {
-        if (!flag) break;
-        await call(route`/rest/api/3/issue/${key}`, {
-          method: "PUT",
-          body: { fields: { [flag.id]: null } },
-        }).catch(() => undefined);
-        await call(route`/rest/api/3/issue/${key}`, {
-          method: "PUT",
-          body: { fields: { [flag.id]: [{ value: "Impediment" }] } },
-        }).catch(() => undefined);
-      }
+      // A reload starts from one flag, on the payment bug: flags raised from the paper come down.
+      const user = new ForgeJira("user");
+      const want = DEMO_ISSUES.filter((i) => i.flagged).map((i) => s.issues![i.ref]!.key);
+      const ours = new Set(Object.values(s.issues!).map((i) => i.key));
+      const up = (await user.flagged(s.projectKey).catch(() => [])).filter((k) => ours.has(k));
+      for (const key of new Set([...up, ...want])) await user.unflag(key).catch(() => undefined);
+      for (const key of want) await user.flag(key).catch(() => undefined);
       break;
     }
     case 7: {

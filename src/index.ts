@@ -194,11 +194,43 @@ export const openAction = action(async (p, v) => {
   return pit().openDue(v, key);
 });
 
-export const formAction = action(async () => {
+/** The front page for an agent: the lead, the work to chase with who to ask, and the release. */
+export const paperAction = action(async (_p, v) => {
+  const p = await pit().paper(v);
+  return {
+    headline: p.lead?.headline ?? null,
+    lead: p.lead && {
+      workItem: p.lead.name,
+      percent: p.lead.percent,
+      fractional: p.lead.odds,
+      clive: p.lead.clive,
+      story: p.lead.body,
+    },
+    notFlaggedInJira: p.chase.map((c) => ({
+      workItem: c.issueKey,
+      summary: c.summary,
+      percent: c.percent,
+      clive: c.clive,
+      closesAt: c.closesAt,
+      whoToAsk: c.ask,
+    })),
+    justFlagged: p.stopPress,
+    release: p.outlook,
+    standup: p.standup,
+  };
+});
+
+export const flagAction = action(async (p, v) => {
+  const key = issueFrom(p);
+  if (!key) throw new Error("Name the work item to flag.");
+  return pit().raiseFlag(v, { issueKey: key });
+});
+
+export const formAction = action(async (p) => {
   const { rows, namingRights } = await pit().form();
   return {
     namingRights,
-    table: rows.slice(0, 10).map((r) => ({
+    table: rows.slice(0, Math.min(25, Math.max(1, Number(p.limit) || 10))).map((r) => ({
       name: r.name,
       kind: r.kind,
       settled: r.settled,

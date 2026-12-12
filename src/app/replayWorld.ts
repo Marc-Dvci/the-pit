@@ -50,7 +50,7 @@ export function demoWorld(now: string, you = YOU) {
     };
     keys[it.ref] = facts;
     world.issues.push(facts);
-    if (it.flagged) world.flagged[facts.key] = addDays(now, -0.08);
+    if (it.flagged) world.flagged[facts.key] = now;
   });
   world.versions.push({
     id: version.id,

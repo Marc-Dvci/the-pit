@@ -155,7 +155,9 @@ describe("pricing one due date", () => {
     expect(line.p[1]).toBeCloseTo(3 / 7, 10);
     expect(line.sample).toBe(8);
     expect(line.note).toContain("Clive read 8 finished bugs");
-    expect(line.note).toContain("Of the 5 still open at this age, 3 finished in the 4 days left");
+    expect(line.note).toContain(
+      "Of the 5 that were still open at this age, 3 finished within the 4 days",
+    );
     expect(line.at).toBe(NOW);
   });
 

@@ -29,7 +29,7 @@ describe("Clive's line on a due date", () => {
     expect(line.p[0]).toBeCloseTo(5 / 10, 10);
     expect(line.p[0]! + line.p[1]!).toBeCloseTo(1, 12);
     expect(line.sample).toBe(12);
-    expect(line.note).toContain("Of the 8 still open at this age, 4 finished");
+    expect(line.note).toContain("Of the 8 that were still open at this age, 4 finished");
   });
 
   it("is near certain once the work is done", () => {

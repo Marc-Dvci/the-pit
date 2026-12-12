@@ -49,6 +49,7 @@ import type {
 } from "../core/model";
 import { BINARY } from "../core/model";
 import { percent } from "../core/odds";
+import { doubted, doubter, flagText, frontPage, type Paper, type Story } from "../core/paper";
 import {
   COUNT_RANGES,
   SPRINT_RANGES,
@@ -104,7 +105,7 @@ import {
   type Versioned,
   type Viewer,
 } from "./ports";
-import { card, positionView, tape, walletView, type MarketCard } from "./views";
+import { card, positionView, tape, varied, walletView, type MarketCard } from "./views";
 
 export const FLOAT = { opening: 1000 * PENCE, weekly: 500 * PENCE, ceiling: 2500 * PENCE };
 export const LIQUIDITY: Record<MarketKind, number> = {
@@ -294,9 +295,11 @@ export class Pit {
     );
     const accas = (await this.store.accas()).sort((a, b) => b.placedAt.localeCompare(a.placedAt));
     const zone = settings.timeZone ?? "UTC";
-    const cards = open
-      .map((m) => card(m))
-      .sort((a, b) => Math.abs(b.inside.points) - Math.abs(a.inside.points));
+    const cards = varied(
+      open
+        .map((m) => card(m))
+        .sort((a, b) => Math.abs(b.inside.points) - Math.abs(a.inside.points)),
+    );
     const nap = cards.find((c) => c.outcomes.length === 2);
     const napIssue = nap?.issueKey ? await this.jira.issue(nap.issueKey) : null;
     const commentary =
@@ -442,6 +445,136 @@ export class Pit {
       flaggedAt: flagged,
       days: days === null ? null : Math.round(days * 10) / 10,
     };
+  }
+
+  // ---------------------------------------------------------------- the paper
+
+  /** Whether the work item still carries a flag, by project, read once per page. */
+  private async flaggedKeys(markets: Market[]) {
+    const projects = [...new Set(markets.map((m) => m.subject.projectKey).filter(Boolean))];
+    const keys = await Promise.all(
+      projects.slice(0, 5).map((p) => this.jira.flagged(p!).catch(() => [] as string[])),
+    );
+    return new Set(keys.flat());
+  }
+
+  private async story(
+    m: Market,
+    you: string,
+    flagged: Set<string>,
+    issue: IssueFacts | null,
+  ): Promise<Story> {
+    const p = prices(m.book)[0]!;
+    const key = m.subject.issueKey;
+    const up = Boolean(key && flagged.has(key));
+    const [warning, trades] = await Promise.all([
+      up && issue ? this.earlyWarning(m, issue) : null,
+      this.store.trades(40, m.id),
+    ]);
+    return {
+      marketId: m.id,
+      kind: m.kind,
+      name: key ?? m.subject.versionName ?? m.question,
+      issueKey: key,
+      summary: issue?.summary ?? m.subject.summary,
+      status: issue && issue.statusCategory !== "done" ? issue.statusName : undefined,
+      flaggedAt: up ? (warning?.flaggedAt ?? this.now()) : null,
+      warningDays: warning?.days ?? null,
+      first: m.history[0]?.p[0] ?? p,
+      price: p,
+      clive: m.house.p[0] ?? p,
+      closesAt: m.closesAt,
+      spark: [...m.history.slice(-40).map((h) => h.p[0] ?? 0), p],
+      doubter: doubter(trades, you),
+    };
+  }
+
+  /** The Late Edition: the open books as a front page, with the work Jira has no flag on. */
+  async paper(viewer: Viewer): Promise<Paper> {
+    const me = await this.wallet(viewer);
+    const settings = await this.store.settings();
+    const zone = settings.timeZone ?? "UTC";
+    const now = this.now();
+    const all = await this.visible(await this.store.markets());
+    const open = all.filter((m) => m.status === "open" && m.outcomes.length === 2);
+    const gap = (m: Market) => Math.abs(prices(m.book)[0]! - (m.house.p[0] ?? 0));
+    const wanted = open
+      .filter((m) => {
+        const price = prices(m.book)[0]!;
+        return (
+          m.kind === "release" ||
+          m.kind === "ever" ||
+          doubted({ price, clive: m.house.p[0] ?? price })
+        );
+      })
+      .sort((a, b) => gap(b) - gap(a))
+      .slice(0, 10);
+    const widest = [...open].sort((a, b) => gap(b) - gap(a))[0];
+    if (widest && !wanted.includes(widest)) wanted.unshift(widest);
+    const [flagged, bounties] = await Promise.all([
+      this.flaggedKeys(wanted),
+      this.store.bounties(),
+    ]);
+    const stories = (
+      await Promise.all(
+        wanted.map(async (m) => {
+          const issue = m.subject.issueKey ? await this.jira.issue(m.subject.issueKey) : null;
+          if (m.subject.issueKey && (!issue || issue.statusCategory === "done")) return null;
+          return this.story(m, me.id, flagged, issue);
+        }),
+      )
+    ).filter((s): s is Story => s !== null);
+    const settled = all
+      .filter((m) => m.status === "settled" && m.outcomes.length === 2)
+      .sort((a, b) => (b.settledAt ?? "").localeCompare(a.settledAt ?? ""))
+      .slice(0, 8);
+    return frontPage({
+      now,
+      timeZone: zone,
+      date: dayIn(now, zone),
+      since: all.map((m) => m.openedAt).sort()[0] ?? null,
+      stories,
+      results: settled.map((m) => ({
+        name: m.subject.issueKey ?? m.subject.versionName ?? m.question,
+        summary: m.subject.summary,
+        won: m.winner === 0,
+        clive: m.house.p[0] ?? 0.5,
+      })),
+      vacancies: bounties
+        .filter((b) => b.status === "open")
+        .map((b) => ({
+          issueKey: b.issueKey,
+          summary: b.issueSummary,
+          chips: Math.round(bountyTotal(b) / PENCE),
+        }))
+        .sort((a, b) => b.chips - a.chips),
+      clive: cliveSays(dayIn(now, zone)),
+    });
+  }
+
+  /** Puts Jira's own flag on a work item, as the person asking, with the market's reasons in a comment. */
+  async raiseFlag(viewer: Viewer, input: { issueKey: string }) {
+    const me = await this.wallet(viewer);
+    const issue = await this.jira.issue(input.issueKey);
+    if (!issue) throw new Error("You cannot see that work item, so neither can The Pit.");
+    if (issue.statusCategory === "done")
+      throw new Error(`${issue.key} is done. Flagging it now would only confuse people.`);
+    const m = (await this.store.markets()).find(
+      (x) => x.status === "open" && x.kind === "due" && x.subject.issueKey === issue.key,
+    );
+    if (!m)
+      throw new Error(`There is no open book on ${issue.key}, so The Pit has no case to make.`);
+    const flagged = await this.flaggedKeys([m]);
+    if (flagged.has(issue.key))
+      throw new Error(`${issue.key} already has a flag on it. For once, Jira got there first.`);
+    const s = await this.story(m, me.id, flagged, issue);
+    await this.jira.flag(issue.key);
+    const text = flagText(s, me.name);
+    await Promise.allSettled([
+      this.jira.comment(issue.key, text),
+      this.ports.bus.publish("pit-floor", { marketId: m.id, flagged: true }),
+    ]);
+    return { issueKey: issue.key, percent: percent(s.price), text };
   }
 
   quote(_viewer: Viewer, input: { marketId: string; side: Side; outcome?: number; chips: number }) {

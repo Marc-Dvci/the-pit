@@ -15,7 +15,7 @@ test.describe("the bet slip", () => {
     await price.click();
     await expect(price).toHaveAttribute("aria-pressed", "false");
     await expect(dock.getByRole("tab", { name: /^Bet slip/ }).locator(".count")).toHaveCount(0);
-    await expect(dock.locator("p.slip-empty")).toBeVisible();
+    await expect(dock.locator("p.slip-empty").first()).toBeVisible();
   });
 
   test("a single bet places, shows the receipt, drops the chips and gets the room's answer", async ({
@@ -36,7 +36,7 @@ test.describe("the bet slip", () => {
 
     await receipt.getByRole("button", { name: "Another?" }).click();
     await expect(receipt).toHaveCount(0);
-    await expect(slipDock(page).locator("p.slip-empty")).toBeVisible();
+    await expect(slipDock(page).locator("p.slip-empty").first()).toBeVisible();
   });
 
   test("two selections on different books make an accumulator that places", async ({ page }) => {

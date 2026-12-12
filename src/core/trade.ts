@@ -342,11 +342,15 @@ export function voidEntries(input: {
     }));
 }
 
-/** Short tape line for the ticker. */
+/**
+ * Short tape line for the ticker. On a two-way book the price is always the price of it happening, the
+ * one the board, the chart and the filings show, so a lay reads as a fall.
+ */
 export function tapeLine(trade: Trade, market: Market): string {
   const label = market.outcomes[trade.outcome]?.label ?? "";
-  const from = percent(trade.before[trade.outcome] ?? 0);
-  const to = percent(trade.after[trade.outcome] ?? 0);
+  const shown = market.outcomes.length === 2 ? 0 : trade.outcome;
+  const from = percent(trade.before[shown] ?? 0);
+  const to = percent(trade.after[shown] ?? 0);
   const who = trade.traderName;
   const chips = Math.round(trade.pence / PENCE);
   const subject =

@@ -32,7 +32,7 @@ export async function onFloorChange(fn: () => void): Promise<() => void> {
   return () => void sub.unsubscribe();
 }
 
-export type Surface = { kind: "floor" | "panel" | "admin"; issueKey?: string };
+export type Surface = { kind: "floor" | "panel" | "paper" | "admin"; issueKey?: string };
 
 export async function surface(): Promise<Surface> {
   if (!isForge) {
@@ -40,6 +40,7 @@ export async function surface(): Promise<Surface> {
     const [kind, key] = hash.split("/");
     if (kind === "panel") return { kind: "panel", issueKey: key || "BRL-1" };
     if (kind === "admin") return { kind: "admin" };
+    if (kind === "paper") return { kind: "paper" };
     return { kind: "floor" };
   }
   const { view } = await import("@forge/bridge");
@@ -48,6 +49,7 @@ export async function surface(): Promise<Surface> {
     extension?: { issue?: { key?: string } };
   };
   if (ctx.moduleKey === "pit-panel") return { kind: "panel", issueKey: ctx.extension?.issue?.key };
+  if (ctx.moduleKey === "pit-gadget") return { kind: "paper" };
   if (ctx.moduleKey === "pit-get-started" || ctx.moduleKey === "pit-admin")
     return { kind: "admin" };
   return { kind: "floor" };

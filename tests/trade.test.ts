@@ -316,6 +316,11 @@ describe("the ticker", () => {
     expect(tapeLine(r.trade, r.market)).toBe("Priya backs BRL-7 · 50 chips · 50% → 70%");
   });
 
+  it("shows a lay as a fall in the price the board shows", () => {
+    const r = bet({ outcome: 1, side: "lay" });
+    expect(tapeLine(r.trade, r.market)).toBe("Priya lays BRL-7 · 50 chips · 50% → 30%");
+  });
+
   it("names the range on a ranged book and cash-outs plainly", () => {
     const ranged = market({
       outcomes: COUNT_RANGES,

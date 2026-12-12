@@ -7,11 +7,12 @@ import { countdown, price, useSlip, useTick, type OddsFormat } from "../slip";
 import { Book } from "./Book";
 import { Celebrate, Toasts } from "./Celebrate";
 import { DraftRoom } from "./DraftRoom";
+import { Paper } from "./Paper";
 import { SlipDock } from "./SlipDock";
 import { Busy, Gap, KIND, Spark, ago, chips, useLive, when } from "./ui";
 
 type FloorView = Awaited<ReturnType<Pit["floor"]>>;
-type Tab = "books" | "form" | "jobs" | "draft" | "ledger";
+type Tab = "books" | "paper" | "form" | "jobs" | "draft" | "ledger";
 
 /** Remembers each book's last price and says which way it just moved, for a second and a half. */
 function useFlashes(markets: MarketCard[] | undefined) {
@@ -70,6 +71,7 @@ export function Floor() {
 
   const tabs: [Tab, string, number?][] = [
     ["books", "Today's books", data.markets.length],
+    ["paper", "The Late Edition"],
     ["form", "The form guide"],
     [
       "jobs",
@@ -202,8 +204,10 @@ export function Floor() {
                       <tr key={m.id} className="row">
                         <td className="question">
                           <div className="kind">
-                            {KIND[m.kind]}
-                            {m.issueKey && ` · ${m.issueKey}`}
+                            <span>
+                              {KIND[m.kind]}
+                              {m.issueKey && ` · ${m.issueKey}`}
+                            </span>
                             {m.insiders > 0 && <span className="stamp">Insiders</span>}
                             <span className={`clock${c.urgent ? " urgent" : ""}`}>
                               {c.urgent ? `Last call ${c.text}` : `closes in ${c.text}`}
@@ -343,6 +347,8 @@ export function Floor() {
         </div>
       )}
 
+      {tab === "paper" && <Paper />}
+
       {tab === "form" && (
         <div className="section">
           <h2>
@@ -422,15 +428,17 @@ export function PriceButton({
   const binary = card.outcomes.length === 2;
   const role = binary ? (i === 0 ? "back" : "lay") : "back";
   const label = binary ? (i === 0 ? "Back" : "Lay") : o.label;
+  const pct = binary && slip.format !== "percent";
   return (
     <button
       className={`price ${role}${on ? " on" : ""}${flash ? ` flash-${flash}` : ""}${small ? " small" : ""}`}
       aria-pressed={on}
-      aria-label={`${label} ${price(o, slip.format)}, ${card.question} ${o.percent} percent`}
+      aria-label={`${label} ${price(o, slip.format)}${pct ? ` ${o.percent}%` : ""}, ${card.question}`}
       onClick={() => slip.toggle(card, i)}
     >
       <span className="p-label">{label}</span>{" "}
-      <span className="p-odds">{price(o, slip.format)}</span>
+      <span className="p-odds">{price(o, slip.format)}</span>{" "}
+      {pct && <span className="p-pct">{o.percent}%</span>}
       {flash && (
         <span className="p-arrow" aria-hidden="true">
           {flash === "up" ? "▲" : "▼"}

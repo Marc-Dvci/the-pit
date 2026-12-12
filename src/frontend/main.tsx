@@ -6,6 +6,10 @@ import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/newsreader/400.css";
+import "@fontsource/newsreader/400-italic.css";
+import "@fontsource/newsreader/600.css";
+import "@fontsource/newsreader/700.css";
 import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -15,6 +19,7 @@ import { Book } from "./components/Book";
 import { Toasts } from "./components/Celebrate";
 import { SlipSheet } from "./components/SlipDock";
 import { Floor } from "./components/Floor";
+import { Paper } from "./components/Paper";
 import { Pretend } from "./components/Pretend";
 import { boot } from "./replay";
 import { SlipProvider } from "./slip";
@@ -28,6 +33,9 @@ function ReplayBar({ s }: { s: Surface }) {
       <span className="replay-links">
         <a href="#/floor" aria-current={s.kind === "floor" ? "page" : undefined}>
           The floor
+        </a>
+        <a href="#/paper" aria-current={s.kind === "paper" ? "page" : undefined}>
+          The Late Edition
         </a>
         <a href="#/panel/BRL-1" aria-current={s.kind === "panel" ? "page" : undefined}>
           BRL-1 issue panel
@@ -57,6 +65,12 @@ function App() {
         <div className="panel">
           <Book issueKey={s.issueKey} key={s.issueKey} />
           <SlipSheet />
+          <Toasts />
+        </div>
+      )}
+      {s.kind === "paper" && (
+        <div className={isForge ? "gadget" : "shop"}>
+          <Paper />
           <Toasts />
         </div>
       )}

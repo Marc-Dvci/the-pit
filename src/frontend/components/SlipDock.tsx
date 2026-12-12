@@ -261,10 +261,15 @@ export function SlipDock({
       {tab === "slip" && !receipt && (
         <div className="slip-body">
           {sels.length === 0 ? (
-            <p className="slip-empty">
-              Your slip is empty. Tap a price to add a selection. Two or more on different books
-              make an accumulator, and Clive has never once paid out on a six-fold.
-            </p>
+            <>
+              <p className="slip-empty">
+                Your slip is empty. Tap a price: <strong>Back</strong> if it will happen,{" "}
+                <strong>Lay</strong> if it will not. At 9/2 you stake 2 to win 9.
+              </p>
+              <p className="slip-empty">
+                Two or more books make an accumulator. Clive has never once paid out on a six-fold.
+              </p>
+            </>
           ) : (
             <>
               {canAcca && (

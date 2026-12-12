@@ -49,7 +49,7 @@ export function dueLine(input: {
     return {
       p: [p, 1 - p],
       sample: cycleDays.length,
-      note: `Clive read ${cycleDays.length} finished ${label}. Of the ${survivors.length} still open at this age, ${k} finished in the ${round(remainingDays)} days left. He is unmoved by your optimism.`,
+      note: `Clive read ${cycleDays.length} finished ${label}. Of the ${survivors.length} that were still open at this age, ${k} finished within the ${round(remainingDays)} days this one had when the book opened. He is unmoved by your optimism.`,
       at,
     };
   }

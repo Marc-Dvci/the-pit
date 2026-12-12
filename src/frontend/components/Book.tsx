@@ -194,7 +194,21 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
             <>The room fell below evens on {when(ew.fellAt)}, after Jira flagged it.</>
           ) : (
             <>
-              <strong>Below evens since {when(ew.fellAt)}.</strong> Jira has not flagged it yet.
+              <strong>Below evens since {when(ew.fellAt)}.</strong> Jira has not been told.{" "}
+              {open && data.issue && (
+                <button
+                  className="chalk-btn"
+                  onClick={() =>
+                    act(
+                      "raise-flag",
+                      { issueKey: data.issue!.key },
+                      () => "Flagged in Jira, with the odds in a comment.",
+                    )
+                  }
+                >
+                  Flag it in Jira
+                </button>
+              )}
             </>
           )}
         </div>
@@ -208,7 +222,7 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
           <span>The room</span>
           <span className="h">Clive's line</span>
           {ew?.flaggedAt && <span className="f">Jira's flag</span>}
-          <span style={{ color: "#ff8f80" }}>● insider filing</span>
+          <span className="i">insider filing</span>
         </div>
       )}
 
@@ -223,20 +237,24 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
           ) : (
             <>
               <button
-                className={`price back big${slip.has(m.id, 0) ? " on" : ""}`}
+                className={`price back wide${slip.has(m.id, 0) ? " on" : ""}`}
                 aria-pressed={slip.has(m.id, 0)}
                 onClick={() => slip.toggle(m, 0)}
               >
                 <span className="p-label">Back it</span>
                 <span className="p-odds">{price(yes, slip.format)}</span>
+                {slip.format !== "percent" && <span className="p-pct">{yes.percent}%</span>}
               </button>
               <button
-                className={`price lay big${slip.has(m.id, 1) ? " on" : ""}`}
+                className={`price lay wide${slip.has(m.id, 1) ? " on" : ""}`}
                 aria-pressed={slip.has(m.id, 1)}
                 onClick={() => slip.toggle(m, 1)}
               >
                 <span className="p-label">Lay it</span>
                 <span className="p-odds">{price(m.outcomes[1]!, slip.format)}</span>
+                {slip.format !== "percent" && (
+                  <span className="p-pct">{m.outcomes[1]!.percent}%</span>
+                )}
               </button>
             </>
           )}

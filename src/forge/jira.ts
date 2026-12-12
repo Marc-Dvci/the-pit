@@ -81,6 +81,7 @@ async function json<T>(res: APIResponse, what: string): Promise<T> {
 }
 
 let oddsFieldId: string | undefined;
+let flagFieldId: string | undefined;
 
 /** A status that says the work is blocked, but not one that says it no longer is. */
 const BLOCKED = /^(?!.*\bunblock).*\bblock(ed)?\b/i;
@@ -188,6 +189,50 @@ export class ForgeJira implements JiraPort {
       }
     }
     return start;
+  }
+
+  flagged(projectKey: string) {
+    return this.search(
+      `project = "${projectKey}" AND statusCategory != Done AND Flagged IS NOT EMPTY`,
+      100,
+    ).then((items) => items.map((i) => i.key));
+  }
+
+  /** Jira's "Flagged" field, found by its JQL name, which stays the same when the label is translated. */
+  async flagField() {
+    if (flagFieldId !== undefined) return flagFieldId;
+    const fields = await json<{ id: string; name?: string; clauseNames?: string[] }[]>(
+      await this.reader.requestJira(route`/rest/api/3/field`),
+      "the field list",
+    );
+    const found = fields.find(
+      (f) => f.name === "Flagged" || (f.clauseNames ?? []).includes("Flagged"),
+    )?.id;
+    if (found) flagFieldId = found;
+    return found;
+  }
+
+  async flag(key: string) {
+    const field = await this.flagField();
+    if (!field)
+      throw new Error("This Jira site has no Flagged field, so there is no flag to raise.");
+    const res = await this.reader.requestJira(route`/rest/api/3/issue/${key}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { [field]: [{ value: "Impediment" }] } }),
+    });
+    await json(res, `a flag on ${key}`);
+  }
+
+  async unflag(key: string) {
+    const field = await this.flagField();
+    if (!field) return;
+    const res = await this.reader.requestJira(route`/rest/api/3/issue/${key}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { [field]: null } }),
+    });
+    await json(res, `lowering the flag on ${key}`);
   }
 
   /**

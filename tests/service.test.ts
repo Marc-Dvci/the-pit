@@ -82,13 +82,13 @@ describe("the floor", () => {
 });
 
 describe("a book on a work item", () => {
-  it("shows the crash: the room fell below evens six days before Jira flagged it", async () => {
+  it("shows the crash: the room fell below evens 6.1 days before Jira flagged it", async () => {
     const view = await pit.market(me, { issueKey: key("double-charge") });
     expect(view.market!.outcomes[0]!.percent).toBe(19);
     expect(view.market!.call).toContain("drifting like a shopping trolley");
     expect(view.market!.call).toContain("to 9/2. The ticket still says In Progress.");
     expect(view.market!.inside.points).toBeLessThan(-40);
-    expect(view.market!.earlyWarning!.days).toBeGreaterThanOrEqual(5.9);
+    expect(view.market!.earlyWarning!.days).toBe(6.1);
     expect(view.market!.filings[0]!.text).toContain("Priya, then the assignee, laid 70 chips");
     expect(view.market!.insider).toBe(true);
     expect(view.market!.role).toBe("the assignee");

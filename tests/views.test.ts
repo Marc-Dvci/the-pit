@@ -4,7 +4,7 @@ import { openBook } from "../src/core/lmsr";
 import { COUNT_RANGES } from "../src/core/oracle";
 import type { Market, Position } from "../src/core/model";
 import { emptyPosition, cashOut, placeBet, tapeLine } from "../src/core/trade";
-import { card, positionView, tape, walletView } from "../src/app/views";
+import { card, positionView, tape, varied, walletView } from "../src/app/views";
 import { NOW, counter, market, purse } from "./fixtures";
 
 /** A back of `pence` on the first outcome of a market, placed the way the service places one. */
@@ -51,6 +51,21 @@ describe("a market card", () => {
     expect(c.outcomes.map((o) => o.house)).toEqual([0.3, 0.7]);
   });
 
+  it("gives each row of the floor its own remark until the remarks run out", () => {
+    const gloomy = Array.from({ length: 5 }, (_, i) =>
+      card(
+        market({
+          id: `m-${i}`,
+          book: openBook([0.3, 0.7], 100),
+          house: { p: [0.7, 0.3], sample: 10, note: "Clive", at: NOW },
+        }),
+      ),
+    );
+    const lines = varied(gloomy).map((c) => c.inside.line);
+    expect(new Set(lines).size).toBe(5);
+    expect(lines[0]).toBe(gloomy[0]!.inside.line);
+  });
+
   it("reports the room against Clive on the outcome where they disagree most, as keener", () => {
     // The room prices Yes at 50 per cent and Clive at 30: twenty points keener on Yes.
     const c = card(
@@ -61,7 +76,7 @@ describe("a market card", () => {
     );
     expect(c.inside.outcome).toBe(0);
     expect(c.inside.points).toBe(20);
-    expect(c.inside.line).toContain('keener on "Yes"');
+    expect(c.inside.line).toContain("far keener than Clive");
   });
 
   it("reports the room as gloomier when it prices an outcome below Clive", () => {

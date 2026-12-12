@@ -176,6 +176,18 @@ export class FakeJira implements JiraPort {
   async flaggedAt(key: string) {
     return this.world.flagged[key] ?? null;
   }
+  async flagged(projectKey: string) {
+    return this.world.issues
+      .filter(
+        (i) =>
+          i.projectKey === projectKey && i.statusCategory !== "done" && this.world.flagged[i.key],
+      )
+      .map((i) => i.key);
+  }
+  async flag(key: string) {
+    if (!this.find(key)) throw new Error(`${key} does not exist`);
+    this.world.flagged[key] = this.clock();
+  }
   async comment(key: string, text: string) {
     this.world.comments.push({ key, text, at: this.clock() });
   }

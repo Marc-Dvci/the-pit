@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, openFloor, PANEL, placeSlip, playJira, priceOf } from "./helpers";
+import { ADMIN, openFloor, PANEL, PAPER, placeSlip, playJira, priceOf } from "./helpers";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -62,6 +62,12 @@ test.describe("accessibility (axe, WCAG 2 A and AA)", () => {
     await page.goto(PANEL);
     await expect(page.getByText("Clive, the house quant")).toBeVisible();
     await expectNoAxeViolations(page, "the issue panel for BRL-1");
+  });
+
+  test("the Late Edition has no violations", async ({ page }) => {
+    await page.goto(PAPER);
+    await expect(page.getByRole("article", { name: "The Late Edition" })).toBeVisible();
+    await expectNoAxeViolations(page, "the Late Edition");
   });
 
   test("the back office has no violations", async ({ page }) => {

@@ -95,7 +95,7 @@ test.describe("the floor", () => {
     await openFloor(page);
     const row = bookRow(page, "BRL-8");
     await expect(row).toContainText("Will BRL-8");
-    await expect(row.getByRole("button", { name: /^Back \S+, Will BRL-8 / })).toBeVisible();
-    await expect(row.getByRole("button", { name: /^Lay \S+, Will BRL-8 / })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Back \S+ \d+%, Will BRL-8 / })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Lay \S+ \d+%, Will BRL-8 / })).toBeVisible();
   });
 });

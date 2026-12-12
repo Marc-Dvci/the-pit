@@ -1,5 +1,5 @@
 /** What the screens, Rovo and MCP see: plain data built from stored records, with odds and words. */
-import { insideViewLine, raceCall, settleLine } from "../core/copy";
+import { insideViewLine, raceCall, remarks, settleLine } from "../core/copy";
 import { insideView } from "../core/house";
 import { prices } from "../core/lmsr";
 import type { Filing, Market, Position, Trade, Wallet } from "../core/model";
@@ -87,6 +87,24 @@ export function card(m: Market, status?: string): MarketCard {
     demo: Boolean(m.demo),
     insiders: m.insiders.length,
   };
+}
+
+/** The same cards with a different remark on each row, so a full board never repeats itself early. */
+export function varied(cards: MarketCard[]): MarketCard[] {
+  const turns = new Map<readonly string[], number>();
+  return cards.map((c) => {
+    const lines = remarks(c.inside.points);
+    const turn = turns.get(lines) ?? 0;
+    turns.set(lines, turn + 1);
+    const label = c.outcomes[c.inside.outcome]?.label ?? "";
+    return {
+      ...c,
+      inside: {
+        ...c.inside,
+        line: insideViewLine(c.inside.points, label, lines[turn % lines.length]),
+      },
+    };
+  });
 }
 
 export type PositionView = {

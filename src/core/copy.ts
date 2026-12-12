@@ -21,6 +21,8 @@ const FILING_CODA = [
   "Nobody is in trouble. Somebody may be in a meeting.",
   "The market thanks them for their candour.",
   "Draw your own conclusions. Everyone else will.",
+  "No further questions. Several further chips.",
+  "Read into it what you like. Clive has.",
 ] as const;
 
 /** The insider filing posted on the work item when someone with inside knowledge trades it. */
@@ -75,13 +77,46 @@ export function settleLine(market: Market): string {
   return pick(market.winner === 0 ? SETTLED_YES : SETTLED_NO, market.id);
 }
 
-/** What a big gap between the room and Clive reads as. */
-export function insideViewLine(points: number, label: string): string {
-  if (Math.abs(points) < 5) return "The room agrees with Clive. For once.";
+export const AGREED = [
+  "The room agrees with Clive. For once.",
+  "Clive and the room agree. Nobody knows where to look.",
+  "No argument here. Clive is unsettled by it.",
+] as const;
+
+export const GLOOMY = [
+  "Somebody knows something.",
+  "Somebody has read the branch.",
+  "Somebody was in that meeting.",
+  "Somebody has seen the dependencies.",
+  "Nobody has mentioned it at stand-up.",
+] as const;
+
+export const KEEN = [
+  "Somebody has seen it working.",
+  "Somebody has already told a customer.",
+  "Somebody is holding a pull request and a smile.",
+  "Either it is nearly done or somebody had a very good lunch.",
+  "Hope, or information. The price is the same.",
+] as const;
+
+/** The remarks a gap can draw, the first one the plainest. */
+export const remarks = (points: number): readonly string[] =>
+  Math.abs(points) < 5 ? AGREED : points < 0 ? GLOOMY : KEEN;
+
+/**
+ * What the gap between the room and Clive reads as. A two-way book speaks of the work itself; a book of
+ * ranges names the range.
+ */
+export function insideViewLine(
+  points: number,
+  label: string,
+  remark = remarks(points)[0]!,
+): string {
+  if (Math.abs(points) < 5) return remark;
   const size = Math.abs(points) >= 20 ? "far" : "rather";
-  return points > 0
-    ? `The room is ${size} keener on "${label}" than the base rates. Somebody knows something.`
-    : `The room is ${size} gloomier on "${label}" than the base rates. Somebody knows something.`;
+  const mood = points > 0 ? "keener" : "gloomier";
+  const on = label === "Yes" ? "" : ` on "${label}"`;
+  return `The room is ${size} ${mood}${on} than Clive. ${remark}`;
 }
 
 const callOdds = (p: number) =>
