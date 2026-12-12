@@ -69,6 +69,24 @@ in batches of six positions, each batch all or nothing.
 | Count window ends | Count book settles on the JQL count |
 | Incident raised (an Incident work item, or the label `incident`) | A 60-minute incident book opens; its responders are locked out |
 
+## Opening the books on a project
+
+**Open the books** takes any project the person can see (`openShop` in `src/app/pit.ts`). It opens, nearest deadline first:
+
+| Book | On |
+|---|---|
+| Due date | Every open work item with a due date ahead of it, 60 at most |
+| Due date, at the end of the sprint | Open work in the running sprint with no date of its own |
+| Release | The next three dated releases |
+| Sprint | Each running sprint |
+
+One call works for up to 11 seconds and says whether it finished; the screen calls again until it has. The project then stays
+on the house rules: new work joins when it gets a date, and work untouched for 60 days gets a zombie watch, five a project.
+On a live site, the shop opened on an ordinary project of ten tickets in 10.1 s.
+
+**Shut the shop** takes the odds off every work item, then clears every book, wallet and house rule. Both that and the
+demo loader are kept for Jira admins.
+
 ## Wallets and the ledger
 
 Every trader starts with 1,000 chips and gets 500 more each week from Monday, up to a ceiling of 2,500. Every chip movement
@@ -149,7 +167,8 @@ Nine KVS custom entities: `market`, `wallet`, `position`, `bounty`, `potato`, `d
 each with a version attribute, and `trade` and `filing`, indexed by time and by book. Wallet, position and book
 writes commit together in one transaction under version checks, so two sessions cannot spend the same chip; journal
 lines that spill past Forge's 25 operations retry in later batches, and the books audit checks the trial balance. The demo loader works in steps of at most 14 seconds and resumes where it stopped, well inside Forge's
-25-second limit. A reload deletes the comments The Pit posted on the demo work items last time and lowers the flags raised
+25-second limit. It takes any project with sprints, team-managed or company-managed, whose sprints are empty or already the
+demo's: a project with real work in its sprints is turned away at the door. A reload deletes the comments The Pit posted on the demo work items last time and lowers the flags raised
 from the paper, so the scene starts clean.
 
 ## The replay
