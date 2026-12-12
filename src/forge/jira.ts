@@ -143,6 +143,13 @@ export class ForgeJira implements JiraPort {
     );
   }
 
+  promised(projectKey: string, days: number) {
+    return this.search(
+      `project = "${projectKey}" AND duedate >= -${Math.round(days)}d AND duedate < startOfDay() ORDER BY duedate DESC`,
+      200,
+    );
+  }
+
   inVersion(versionId: string) {
     return this.search(`fixVersion = ${Number(versionId)}`, 200);
   }

@@ -57,6 +57,8 @@ export interface JiraPort {
   count(jql: string): Promise<number>;
   /** Work items in a project (optionally of one type) that reached Done in the last `days` days. */
   finished(projectKey: string, issueType: string | null, days: number): Promise<IssueFacts[]>;
+  /** Work items in a project whose due date passed in the last `days` days, latest first. */
+  promised(projectKey: string, days: number): Promise<IssueFacts[]>;
   inVersion(versionId: string): Promise<IssueFacts[]>;
   inSprint(sprintId: number): Promise<IssueFacts[]>;
   /** Open work items in a project untouched for at least `days` days, oldest first. */

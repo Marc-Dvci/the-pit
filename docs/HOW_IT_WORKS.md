@@ -79,9 +79,28 @@ An insider is the current or a former assignee of a work item, or the assignee o
 sprint. Their trades on that book post as a comment on the work item, by the app, within seconds:
 
 > INSIDER FILING. Priya, then the assignee, laid 70 chips against it. The market's view of it happening went from
-> 87% to 43%. The market thanks them for their candour.
+> 87% to 43%. Nobody is in trouble. Somebody may be in a meeting.
 
 An agent acting for an insider is filed the same way.
+
+## The Late Edition
+
+The floor printed as a tabloid front page, for whoever has to run the stand-up (`src/core/paper.ts`). It is a tab on the
+floor and a gadget for any Jira dashboard, and it is written by rules: every figure comes from a book or from Jira, and
+the same books always print the same page.
+
+| On the page | How it gets there |
+|---|---|
+| The splash | The open book where the room and Clive disagree most. The headline follows the price: 25 points down or more on a ticket with a status reads “‘In Progress’, claims ticket”. |
+| Jira has not heard | Due-date books priced below evens, or 15 points or more under Clive, on work with no flag in Jira. Lowest price first, five at most. |
+| Who to ask | The biggest lay on the book, an insider's before anyone else's. If that was you, it says so. |
+| Stop press | Doubted work flagged in the last day, with the days between the room falling below evens and the flag. |
+| Release weather | The room's price on the next release, as a forecast |
+| Deaths, situations vacant, corrections | Zombie books under 25%, open bounties, and the settled books Clive got wrong |
+
+**Flag it in Jira** sets Jira's own Flagged field as the person who pressed it, and posts a comment with the odds, Clive's
+line and who laid it. The early warning on that book is then dated from that flag. **Copy for stand-up** puts the same news in
+plain text on the clipboard.
 
 ## What chips buy
 
@@ -105,7 +124,8 @@ everything, Priya lays, Aoife follows you in, Dev takes the other side. Agents a
 Every open two-way book carries **the call**, a line of racing commentary on how far the room's price has
 travelled since the book opened, in whole points (`raceCall` in `src/core/copy.ts`): 25 points or more down is
 "drifting like a shopping trolley", and when the price has run away from Jira, the call quotes the work item's
-status ("The ticket still says In Progress."). A void book reads as a stewards' enquiry.
+status ("The ticket still says In Progress."). The tape shows every trade as a move in the price of the work landing, so
+a lay always reads as a fall. A void book reads as a stewards' enquiry.
 
 The wallet records when its owner last saw their results. Results settled after that show once: a winner's screen
 for a win, a quiet line for a loss.
@@ -119,8 +139,8 @@ Nine KVS custom entities: `market`, `wallet`, `position`, `bounty`, `potato`, `d
 each with a version attribute, and `trade` and `filing`, indexed by time and by book. Wallet, position and book
 writes commit together in one transaction under version checks, so two sessions cannot spend the same chip; journal
 lines that spill past Forge's 25 operations retry in later batches, and the books audit checks the trial balance. The demo loader works in steps of at most 14 seconds and resumes where it stopped, well inside Forge's
-25-second limit. A reload deletes the comments The Pit posted on the demo work items last time, so the scene starts
-clean.
+25-second limit. A reload deletes the comments The Pit posted on the demo work items last time and lowers the flags raised
+from the paper, so the scene starts clean.
 
 ## The replay
 

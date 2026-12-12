@@ -1,10 +1,18 @@
 /**
- * Where Clive gets his base rates: finished work in Jira, past windows, past sprints. For the demo
+ * Where Clive gets his base rates: finished work and past due dates in Jira, past windows, past sprints. For the demo
  * company's project the base rates come from the demo history saved with the demo.
  */
-import { countLine, dueLine, everLine, flashLine, releaseLine, sprintLine } from "../core/house";
+import {
+  countLine,
+  dueLine,
+  everLine,
+  flashLine,
+  type Promises,
+  releaseLine,
+  sprintLine,
+} from "../core/house";
 import type { HouseLine, Outcome } from "../core/model";
-import { daysBetween } from "../core/time";
+import { daysBetween, endOfDay } from "../core/time";
 import { windowJql } from "../core/oracle";
 import type { IssueFacts, JiraPort, Settings } from "./ports";
 
@@ -37,16 +45,62 @@ export async function cycleSamples(
   };
 }
 
+/** How the project's past due dates went: on the same type of work once there are eight, or on all of it. */
+export async function promisesKept(
+  jira: JiraPort,
+  settings: Settings,
+  issue: Pick<IssueFacts, "projectKey" | "issueType">,
+): Promise<Promises> {
+  const demo = settings.demoHistory?.[`kept:${issue.projectKey}:${issue.issueType}`];
+  if (demo) return { met: demo[0] ?? 0, of: demo[1] ?? 0 };
+  const zone = settings.timeZone ?? "UTC";
+  const past = (await jira.promised(issue.projectKey, 365)).filter((i) => i.dueDate);
+  const typed = past.filter((i) => i.issueType === issue.issueType);
+  const read = typed.length >= 8 ? typed : past;
+  const met = read.filter(
+    (i) =>
+      i.resolutionDate && Date.parse(i.resolutionDate) <= Date.parse(endOfDay(i.dueDate!, zone)),
+  ).length;
+  return { met, of: read.length };
+}
+
+type Read = {
+  cycles: Awaited<ReturnType<typeof cycleSamples>>;
+  promises: Promises;
+};
+
+/** Both records for one type of work, read from Jira once however many items of it are priced. */
+function reader(jira: JiraPort, settings: Settings) {
+  const seen = new Map<string, Promise<Read>>();
+  return (issue: IssueFacts) => {
+    const key = `${issue.projectKey}:${issue.issueType}`;
+    if (!seen.has(key))
+      seen.set(
+        key,
+        Promise.all([
+          cycleSamples(jira, settings, issue),
+          promisesKept(jira, settings, issue),
+        ]).then(([cycles, promises]) => ({ cycles, promises })),
+      );
+    return seen.get(key)!;
+  };
+}
+
 export async function lineForIssue(
   jira: JiraPort,
   settings: Settings,
   issue: IssueFacts,
   deadline: string,
   now: string,
+  read = reader(jira, settings),
 ): Promise<HouseLine> {
-  const { days, label } = await cycleSamples(jira, settings, issue);
+  const {
+    cycles: { days, label },
+    promises,
+  } = await read(issue);
   return dueLine({
     cycleDays: days,
+    promises,
     elapsedDays: Math.max(0, daysBetween(issue.created, now)),
     remainingDays: daysBetween(now, deadline),
     done: issue.statusCategory === "done",
@@ -63,8 +117,9 @@ export async function lineForRelease(
   now: string,
 ): Promise<HouseLine> {
   const itemP: number[] = [];
+  const read = reader(jira, settings);
   for (const issue of items)
-    itemP.push((await lineForIssue(jira, settings, issue, deadline, now)).p[0]!);
+    itemP.push((await lineForIssue(jira, settings, issue, deadline, now, read)).p[0]!);
   return releaseLine({ itemP, at: now });
 }
 

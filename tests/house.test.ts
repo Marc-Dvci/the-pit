@@ -32,6 +32,33 @@ describe("Clive's line on a due date", () => {
     expect(line.note).toContain("Of the 8 that were still open at this age, 4 finished");
   });
 
+  it("weighs the cycle times one part to four against the due dates kept", () => {
+    const line = dueLine({
+      cycleDays: cycles,
+      promises: { met: 3, of: 12 },
+      elapsedDays: 5,
+      remainingDays: 5,
+      done: false,
+      label: "stories",
+      at: NOW,
+    });
+    expect(line.p[0]).toBeCloseTo(0.2 * 0.5 + (0.8 * 5) / 16, 10);
+    expect(line.note).toContain("Due dates kept on stories: 3 of 12.");
+  });
+
+  it("prices from the due dates alone when nothing has finished yet", () => {
+    const line = dueLine({
+      cycleDays: [],
+      promises: { met: 0, of: 6 },
+      elapsedDays: 1,
+      remainingDays: 3,
+      done: false,
+      label: "stories",
+      at: NOW,
+    });
+    expect(line.p[0]).toBeLessThan(0.3);
+  });
+
   it("is near certain once the work is done", () => {
     expect(
       dueLine({

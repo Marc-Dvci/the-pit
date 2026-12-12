@@ -411,6 +411,7 @@ export class Pit {
         filings,
         tape: tape(trades, byId),
         earlyWarning: issue ? await this.earlyWarning(m, issue) : null,
+        untold: issue ? await this.untold(m, issue) : false,
       },
       issue: issue && {
         key: issue.key,
@@ -430,6 +431,14 @@ export class Pit {
       (x) => x.issueKey === issueKey && x.status === "open",
     );
     return b ? { ...b, total: bountyTotal(b) } : null;
+  }
+
+  /** The room doubts this open work and Jira carries no flag on it: the Late Edition's column, for one book. */
+  private async untold(m: Market, issue: IssueFacts) {
+    if (m.status !== "open" || m.kind !== "due" || issue.statusCategory === "done") return false;
+    const price = prices(m.book)[0]!;
+    if (!doubted({ price, clive: m.house.p[0] ?? price })) return false;
+    return !(await this.flaggedKeys([m])).has(issue.key);
   }
 
   /** When the room fell below evens, against when Jira flagged the work, in days. */

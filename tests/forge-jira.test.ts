@@ -406,6 +406,17 @@ describe("clearOwnComments()", () => {
   });
 });
 
+describe("promised()", () => {
+  it("asks JQL for the due dates that have come round, latest first", async () => {
+    api.on("POST", "/rest/api/3/search/jql", { body: { issues: [rawIssue()] } });
+
+    expect(await jira().promised("BRL", 365)).toHaveLength(1);
+    expect((last().body as { jql: string }).jql).toBe(
+      'project = "BRL" AND duedate >= -365d AND duedate < startOfDay() ORDER BY duedate DESC',
+    );
+  });
+});
+
 describe("Jira's flag", () => {
   const FIELD_LIST = [
     { id: "customfield_10001", name: "Team" },

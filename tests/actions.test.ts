@@ -74,7 +74,7 @@ describe("Read the Late Edition", () => {
       ["BRL-4", "Ask Dev, who laid 35 and has worked on it."],
       ["BRL-5", "Ask Priya, who laid 35."],
     ]);
-    expect(r.release).toMatchObject({ name: "Brolly 2.8", percent: 33 });
+    expect(r.release).toMatchObject({ name: "Brolly 2.8", percent: 28 });
   });
 });
 
@@ -111,7 +111,7 @@ describe("Place a bet", () => {
 describe("Read the form guide", () => {
   it("returns as many rows as asked for, best forecaster first", async () => {
     const r = await run(actions.formAction, { limit: 2 });
-    expect(r.table.map((x: any) => x.name)).toEqual(["Priya", "Dev"]);
+    expect(r.table.map((x: any) => x.name)).toEqual(["Priya", "Tom"]);
     expect(r.namingRights).toBe("demo:priya");
   });
 });

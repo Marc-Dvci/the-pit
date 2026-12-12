@@ -1,0 +1,226 @@
+{
+  "source": "The Public Jira Dataset, Montgomery, Lüders and Maalej, MSR 2022, CC BY 4.0, doi:10.5281/zenodo.15719919",
+  "workItems": 2686282,
+  "sites": 16,
+  "projects": 1276,
+  "books": 9646,
+  "met": 3271,
+  "missed": 5765,
+  "moved": 610,
+  "skipped": {
+    "noDate": 0,
+    "window": 4089,
+    "tooRecent": 43,
+    "doneAlready": 57
+  },
+  "jiraSaid": {
+    "notMet": 6228,
+    "missedWithNoFlag": 0.9962,
+    "silence": [
+      {
+        "daysBefore": 14,
+        "tickets": 2598,
+        "silent": 2399,
+        "share": 0.9234
+      },
+      {
+        "daysBefore": 10,
+        "tickets": 3068,
+        "silent": 2834,
+        "share": 0.9237
+      },
+      {
+        "daysBefore": 7,
+        "tickets": 3799,
+        "silent": 3520,
+        "share": 0.9266
+      },
+      {
+        "daysBefore": 5,
+        "tickets": 4202,
+        "silent": 3890,
+        "share": 0.9257
+      },
+      {
+        "daysBefore": 3,
+        "tickets": 5011,
+        "silent": 4654,
+        "share": 0.9288
+      },
+      {
+        "daysBefore": 2,
+        "tickets": 5491,
+        "silent": 5104,
+        "share": 0.9295
+      },
+      {
+        "daysBefore": 1,
+        "tickets": 6228,
+        "silent": 5798,
+        "share": 0.931
+      },
+      {
+        "daysBefore": 0,
+        "tickets": 6228,
+        "silent": 5743,
+        "share": 0.9221
+      }
+    ]
+  },
+  "clive": {
+    "priced": 4109,
+    "noHistory": 422,
+    "metShare": 0.3697,
+    "projects": 214,
+    "brier": {
+      "clive": 0.219,
+      "cycleTimesOnly": 0.2675,
+      "dueDateTakenAtItsWord": 0.6303,
+      "coin": 0.25
+    },
+    "ranking": {
+      "clive": 0.6558,
+      "cycleTimesOnly": 0.5586
+    },
+    "bands": [
+      {
+        "from": 0,
+        "to": 10,
+        "tickets": 58,
+        "clive": 0.0726,
+        "happened": 0.1034
+      },
+      {
+        "from": 10,
+        "to": 20,
+        "tickets": 409,
+        "clive": 0.1634,
+        "happened": 0.1785
+      },
+      {
+        "from": 20,
+        "to": 30,
+        "tickets": 659,
+        "clive": 0.252,
+        "happened": 0.2534
+      },
+      {
+        "from": 30,
+        "to": 40,
+        "tickets": 794,
+        "clive": 0.3494,
+        "happened": 0.3149
+      },
+      {
+        "from": 40,
+        "to": 50,
+        "tickets": 1030,
+        "clive": 0.4516,
+        "happened": 0.4087
+      },
+      {
+        "from": 50,
+        "to": 60,
+        "tickets": 748,
+        "clive": 0.5421,
+        "happened": 0.4666
+      },
+      {
+        "from": 60,
+        "to": 70,
+        "tickets": 279,
+        "clive": 0.644,
+        "happened": 0.6344
+      },
+      {
+        "from": 70,
+        "to": 80,
+        "tickets": 115,
+        "clive": 0.7328,
+        "happened": 0.5478
+      },
+      {
+        "from": 80,
+        "to": 90,
+        "tickets": 17,
+        "clive": 0.8354,
+        "happened": 0.7647
+      },
+      {
+        "from": 90,
+        "to": 100,
+        "tickets": 0,
+        "clive": null,
+        "happened": null
+      }
+    ],
+    "bySite": [
+      {
+        "site": "Apache",
+        "tickets": 2226,
+        "met": 0.3899,
+        "brier": 0.2228
+      },
+      {
+        "site": "RedHat",
+        "tickets": 1126,
+        "met": 0.3073,
+        "brier": 0.2098
+      },
+      {
+        "site": "MariaDB",
+        "tickets": 393,
+        "met": 0.3053,
+        "brier": 0.2247
+      },
+      {
+        "site": "Jira",
+        "tickets": 210,
+        "met": 0.6857,
+        "brier": 0.2321
+      },
+      {
+        "site": "Hyperledger",
+        "tickets": 67,
+        "met": 0.1343,
+        "brier": 0.1364
+      },
+      {
+        "site": "IntelDAOS",
+        "tickets": 30,
+        "met": 0.5,
+        "brier": 0.2456
+      },
+      {
+        "site": "MongoDB",
+        "tickets": 23,
+        "met": 0.3478,
+        "brier": 0.2462
+      },
+      {
+        "site": "JiraEcosystem",
+        "tickets": 17,
+        "met": 0.2941,
+        "brier": 0.2356
+      },
+      {
+        "site": "Spring",
+        "tickets": 12,
+        "met": 0.3333,
+        "brier": 0.2628
+      },
+      {
+        "site": "Qt",
+        "tickets": 3,
+        "met": 0,
+        "brier": 0.2201
+      },
+      {
+        "site": "SecondLife",
+        "tickets": 2,
+        "met": 0,
+        "brier": 0.2725
+      }
+    ]
+  }
+}

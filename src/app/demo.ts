@@ -295,6 +295,9 @@ export function demoHistory(projectKey: string, incidentJql: string): Record<str
     ],
     [`${projectKey}:Bug`]: [1, 1, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 11, 14, 17, 22, 28],
     [`${projectKey}:Task`]: [1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 12, 14, 19, 26, 35, 60],
+    [`kept:${projectKey}:Bug`]: [17, 22],
+    [`kept:${projectKey}:Task`]: [7, 16],
+    [`kept:${projectKey}:Story`]: [15, 20],
     [`sprint:${projectKey}`]: [0.62, 0.71, 0.58, 0.8, 0.66, 0.74, 0.69],
     [`count:${incidentJql}`]: [1, 0, 2, 1, 3, 0, 1, 2],
     [`ever:${projectKey}`]: [2, 31],
@@ -421,6 +424,10 @@ export function seedDemo(input: {
   const { now, timeZone, projectKey, you, issues, version, sprint, ids } = input;
   const at = (daysAgo: number) => new Date(Date.parse(now) - daysAgo * 86_400_000).toISOString();
   const history = demoHistory(projectKey, incidentJql(projectKey));
+  const kept = (type: string) => {
+    const [met, of] = history[`kept:${projectKey}:${type}`] as [number, number];
+    return { met, of };
+  };
   const wallets = new Map<string, Wallet>();
   const entries: Entry[] = [];
   const trades: Trade[] = [];
@@ -541,6 +548,7 @@ export function seedDemo(input: {
     const openedAt = at(opened(ref));
     const house: HouseLine = dueLine({
       cycleDays: history[`${projectKey}:${it.type}`]!,
+      promises: kept(it.type),
       elapsedDays: it.age - opened(ref),
       remainingDays: (Date.parse(deadline) - Date.parse(openedAt)) / 86_400_000,
       done: false,
@@ -616,6 +624,7 @@ export function seedDemo(input: {
       (it) =>
         dueLine({
           cycleDays: history[`${projectKey}:${it.type}`]!,
+          promises: kept(it.type),
           elapsedDays: it.age - 10,
           remainingDays: (Date.parse(deadline) - Date.parse(openedAt)) / 86_400_000,
           done: false,

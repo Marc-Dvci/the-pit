@@ -1,15 +1,15 @@
 flowchart TB
   jira["Jira<br/>work items, releases, sprints"]
-  ui["Screens<br/>floor, issue panel, back office"]
+  ui["Screens<br/>floor, issue panel, back office,<br/>The Late Edition gadget"]
   bookie["The Bookie in Rovo<br/>and MCP clients"]
   svc["Service<br/>bets, settlement, filings,<br/>accumulators, draft, bounties"]
   engine["Engine, pure code<br/>LMSR · Clive · oracle · ledger"]
   kvs[("Forge KVS<br/>version-checked transactions")]
-  back["Jira<br/>Odds field, filings, results"]
+  back["Jira<br/>Odds field, flags,<br/>filings, results"]
   live(["Forge Realtime<br/>every open screen"])
   jira -->|"triggers, hourly sweep"| svc
   ui -->|resolver| svc
-  bookie -->|"4 actions"| svc
+  bookie -->|"6 actions"| svc
   svc --> engine
   svc --> kvs
   svc --> back

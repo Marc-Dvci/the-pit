@@ -8,6 +8,7 @@ import {
   lineForRelease,
   lineForSprint,
   plural,
+  promisesKept,
 } from "../src/app/lines";
 import { FakeJira, emptyWorld, type FakeWorld } from "../src/app/fakeJira";
 import type { IssueFacts, Settings } from "../src/app/ports";
@@ -138,6 +139,67 @@ describe("reading finished work for the base rates", () => {
   });
 });
 
+/** Clive's price with no past due date on record: one part cycle times, four parts evens. */
+const noPromises = (cycle: number) => 0.2 * cycle + 0.8 * 0.5;
+
+describe("the record of past due dates", () => {
+  const due = (type: string, kept: boolean, i: number) =>
+    item({
+      id: `d${type}${i}`,
+      key: `BRL-D${type}${i}`,
+      issueType: type,
+      dueDate: "2026-12-01",
+      resolutionDate: kept ? "2026-12-01T22:00:00.000Z" : "2026-12-03T09:00:00.000Z",
+    });
+
+  it("counts the due dates kept on the same type once eight have passed", async () => {
+    const jira = jiraWith([
+      ...[1, 2, 3, 4, 5, 6].map((i) => due("Bug", true, i)),
+      ...[7, 8].map((i) => due("Bug", false, i)),
+      due("Task", false, 1),
+    ]);
+    expect(await promisesKept(jira, plain, { projectKey: "BRL", issueType: "Bug" })).toEqual({
+      met: 6,
+      of: 8,
+    });
+  });
+
+  it("reads every type when the same type has fewer than eight", async () => {
+    const jira = jiraWith([due("Bug", true, 1), due("Task", false, 1), due("Story", false, 1)]);
+    expect(await promisesKept(jira, plain, { projectKey: "BRL", issueType: "Bug" })).toEqual({
+      met: 1,
+      of: 3,
+    });
+  });
+
+  it("counts work still open after its due date as a promise broken", async () => {
+    const jira = jiraWith([item({ dueDate: "2026-12-01", issueType: "Bug" })]);
+    expect(await promisesKept(jira, plain, { projectKey: "BRL", issueType: "Bug" })).toEqual({
+      met: 0,
+      of: 1,
+    });
+  });
+
+  it("leaves out due dates still to come, and those more than a year old", async () => {
+    const jira = jiraWith([
+      item({ key: "BRL-A", dueDate: "2026-12-20" }),
+      item({ key: "BRL-B", dueDate: "2025-11-01" }),
+    ]);
+    expect(await promisesKept(jira, plain, { projectKey: "BRL", issueType: "Task" })).toEqual({
+      met: 0,
+      of: 0,
+    });
+  });
+
+  it("is read from Jira once however many items of a release are priced", async () => {
+    const jira = jiraWith(finishedBugs([1, 2, 3, 4, 5, 6, 7, 8]));
+    const promised = vi.spyOn(jira, "promised");
+    const items = [1, 2, 3].map((i) => item({ key: `BRL-${i}`, issueType: "Bug" }));
+    await lineForRelease(jira, plain, items, addDays(NOW, 4), NOW);
+    expect(promised).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("pricing one due date", () => {
   it("prices the chance of finishing in the days left from the finished items that outlasted the item's age", async () => {
     // Ten days old with four days left. Of the five finished bugs that took longer than ten days,
@@ -151,8 +213,8 @@ describe("pricing one due date", () => {
     });
     const jira = jiraWith([...finishedBugs([12, 13, 14, 15, 20, 1, 2, 3]), open]);
     const line = await lineForIssue(jira, plain, open, addDays(NOW, 4), NOW);
-    expect(line.p[0]).toBeCloseTo(4 / 7, 10);
-    expect(line.p[1]).toBeCloseTo(3 / 7, 10);
+    expect(line.p[0]).toBeCloseTo(noPromises(4 / 7), 10);
+    expect(line.p[1]).toBeCloseTo(1 - noPromises(4 / 7), 10);
     expect(line.sample).toBe(8);
     expect(line.note).toContain("Clive read 8 finished bugs");
     expect(line.note).toContain(
@@ -163,11 +225,11 @@ describe("pricing one due date", () => {
 
   it("shades an old ticket down by 30% when fewer than five finished items outlasted it", async () => {
     // Four finished bugs all outlast this ten-day-old item, and none finished in the four days left,
-    // so the line is (0 + 1) / (4 + 2) * 0.7.
+    // so the cycle times say (0 + 1) / (4 + 2) * 0.7.
     const open = item({ key: "BRL-9", issueType: "Bug", created: ago(10) });
     const jira = jiraWith([...finishedBugs([12, 13, 14, 15]), open]);
     const line = await lineForIssue(jira, plain, open, addDays(NOW, 4), NOW);
-    expect(line.p[0]).toBeCloseTo(0.7 / 6, 10);
+    expect(line.p[0]).toBeCloseTo(noPromises(0.7 / 6), 10);
     expect(line.note).toContain("shaded it down by 30%");
   });
 
@@ -180,7 +242,7 @@ describe("pricing one due date", () => {
       addDays(NOW, 4),
       NOW,
     );
-    expect(line.p[0]).toBeCloseTo(4 / 7, 10);
+    expect(line.p[0]).toBeCloseTo(noPromises(4 / 7), 10);
     expect(line.sample).toBe(5);
   });
 

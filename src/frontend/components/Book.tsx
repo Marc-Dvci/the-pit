@@ -183,32 +183,39 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
         {m.inside.line} <em>{m.houseNote}</em>
       </p>
 
-      {ew && (
+      {(ew || m.untold) && (
         <div className="warning" role="note">
-          {ew.days !== null && ew.days > 0 ? (
+          {ew?.days != null && ew.days > 0 ? (
             <>
               <strong>{ew.days.toLocaleString("en-GB")} days early.</strong> The room fell below
               evens on {when(ew.fellAt)}. Jira flagged it on {when(ew.flaggedAt!)}.
             </>
-          ) : ew.flaggedAt ? (
+          ) : ew?.flaggedAt ? (
             <>The room fell below evens on {when(ew.fellAt)}, after Jira flagged it.</>
+          ) : ew ? (
+            <>
+              <strong>Below evens since {when(ew.fellAt)}.</strong>{" "}
+            </>
           ) : (
             <>
-              <strong>Below evens since {when(ew.fellAt)}.</strong> Jira has not been told.{" "}
-              {open && data.issue && (
-                <button
-                  className="chalk-btn"
-                  onClick={() =>
-                    act(
-                      "raise-flag",
-                      { issueKey: data.issue!.key },
-                      () => "Flagged in Jira, with the odds in a comment.",
-                    )
-                  }
-                >
-                  Flag it in Jira
-                </button>
-              )}
+              <strong>The room has its doubts.</strong>{" "}
+            </>
+          )}
+          {m.untold && (
+            <>
+              Jira has not been told.{" "}
+              <button
+                className="chalk-btn"
+                onClick={() =>
+                  act(
+                    "raise-flag",
+                    { issueKey: data.issue!.key },
+                    () => "Flagged in Jira, with the odds in a comment.",
+                  )
+                }
+              >
+                Flag it in Jira
+              </button>
             </>
           )}
         </div>

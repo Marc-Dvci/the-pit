@@ -235,10 +235,10 @@ describe("the paper on the demo company", () => {
   it("sends you after the two tickets the room doubts and Jira does not", async () => {
     const p = await pit.paper(me);
     expect(p.chase.map((c) => [c.issueKey, c.percent, c.ask])).toEqual([
-      ["BRL-4", 37, "Ask Dev, who laid 35 and has worked on it."],
-      ["BRL-5", 52, "Ask Priya, who laid 35."],
+      ["BRL-4", 33, "Ask Dev, who laid 35 and has worked on it."],
+      ["BRL-5", 53, "Ask Priya, who laid 35."],
     ]);
-    expect(p.outlook).toMatchObject({ name: "Brolly 2.8", percent: 33 });
+    expect(p.outlook).toMatchObject({ name: "Brolly 2.8", percent: 28 });
     expect(p.deaths[0]).toContain("BRL-9");
     expect(p.vacancies[0]).toMatchObject({ issueKey: "BRL-4", chips: 69 });
     expect(p.standup.split("\n")).toHaveLength(5);
@@ -249,19 +249,30 @@ describe("the paper on the demo company", () => {
     expect(world.flagged["BRL-4"]).toBe(NOW);
     const posted = world.comments.find((c) => c.key === "BRL-4")!.text;
     expect(posted).toBe(r.text);
-    expect(posted).toContain("FLAG RAISED by You, from The Pit. The room has this at 37%");
+    expect(posted).toContain(
+      "FLAG RAISED by You, from The Pit. The room has this at 33%, against Clive's 47%",
+    );
     expect(posted).toContain("Dev, who has worked on it, laid 35 chips against it.");
     const p = await pit.paper(me);
     expect(p.chase.map((c) => c.issueKey)).toEqual(["BRL-5"]);
     expect(p.stopPress[0]).toMatch(/^BRL-4 has been flagged/);
   });
 
-  it("dates the early warning on the book from the flag the paper raised", async () => {
-    const before = await pit.market(me, { issueKey: "BRL-4" });
-    expect(before.market!.earlyWarning).toMatchObject({ flaggedAt: null, days: null });
+  it("asks for a flag on the book of doubted work, and stops asking once it is up", async () => {
+    expect((await pit.market(me, { issueKey: "BRL-4" })).market!.untold).toBe(true);
     await pit.raiseFlag(me, { issueKey: "BRL-4" });
-    const after = await pit.market(me, { issueKey: "BRL-4" });
-    expect(after.market!.earlyWarning!.days).toBeGreaterThan(0);
+    expect((await pit.market(me, { issueKey: "BRL-4" })).market!.untold).toBe(false);
+    expect((await pit.market(me, { issueKey: "BRL-1" })).market!.untold).toBe(false);
+    expect((await pit.market(me, { issueKey: "BRL-8" })).market!.untold).toBe(false);
+  });
+
+  it("dates the early warning on a book from the flag the paper raised", async () => {
+    delete world.flagged["BRL-1"];
+    const before = await pit.market(me, { issueKey: "BRL-1" });
+    expect(before.market!.earlyWarning).toMatchObject({ flaggedAt: null, days: null });
+    await pit.raiseFlag(me, { issueKey: "BRL-1" });
+    const after = await pit.market(me, { issueKey: "BRL-1" });
+    expect(after.market!.earlyWarning!.days).toBe(6.1);
   });
 
   it("signs an agent's flag as the agent's", async () => {

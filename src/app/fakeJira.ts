@@ -3,6 +3,7 @@
  * books use: AND-joined clauses on project, issuetype, priority, labels, status, statusCategory,
  * assignee, fixVersion, sprint and created.
  */
+import { addDays, dayIn } from "../core/time";
 import type { IssueFacts, JiraPort, Person, SprintFacts, VersionFacts } from "./ports";
 
 export type FakeWorld = {
@@ -148,6 +149,18 @@ export class FakeJira implements JiraPort {
           i.resolutionDate !== null &&
           Date.parse(i.resolutionDate) >= since,
       ),
+    );
+  }
+  async promised(projectKey: string, days: number) {
+    const today = dayIn(this.clock(), this.world.timeZone);
+    const from = dayIn(addDays(this.clock(), -days), this.world.timeZone);
+    return structuredClone(
+      this.world.issues
+        .filter(
+          (i) => i.projectKey === projectKey && i.dueDate && i.dueDate >= from && i.dueDate < today,
+        )
+        .sort((a, b) => b.dueDate!.localeCompare(a.dueDate!))
+        .slice(0, 200),
     );
   }
   async inVersion(versionId: string) {

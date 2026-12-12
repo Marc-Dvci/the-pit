@@ -27,6 +27,7 @@ test.describe("the Late Edition", () => {
     await page.goto(PANEL.replace("BRL-1", "BRL-4"));
     await page.getByRole("button", { name: "Flag it in Jira" }).click();
 
-    await expect(page.locator(".warning")).toContainText("days early");
+    await expect(page.locator(".ok-line")).toContainText("Flagged in Jira");
+    await expect(page.getByRole("button", { name: "Flag it in Jira" })).toHaveCount(0);
   });
 });

@@ -15,19 +15,44 @@ function normalise(ps: number[]): number[] {
   return floored.map((p) => p / total);
 }
 
+/** How many of the past due dates on similar work were met. */
+export type Promises = { met: number; of: number };
+
 /**
- * Probability that a work item finishes by its deadline, from the cycle times (created to done, in days)
- * of finished items like it: P(T ≤ elapsed + remaining | T > elapsed), Laplace-smoothed.
+ * What Clive puts on each record, chosen on half the projects of the Public Jira Dataset and scored on the
+ * other half (scripts/backtest.mjs): one part how fast similar work went, four parts how often its due
+ * dates were met, the latter smoothed as if he had already seen two kept and two broken.
+ */
+export const CYCLE_WEIGHT = 0.2;
+const SEEN = { met: 2, of: 4 };
+
+/** The two records in one price: how fast similar work went, and how often its due dates were met. */
+export function weighed(cycle: number, promises?: Promises): number {
+  if (!promises) return clampP(cycle);
+  const kept = (promises.met + SEEN.met) / (promises.of + SEEN.of);
+  return clampP(CYCLE_WEIGHT * clampP(cycle) + (1 - CYCLE_WEIGHT) * kept);
+}
+
+/**
+ * Probability that a work item finishes by its deadline. Clive reads two records of finished work like it.
+ * The cycle times (created to done, in days) give P(T ≤ elapsed + remaining | T > elapsed), Laplace-smoothed;
+ * the past due dates give the share that were met. Without the second he prices from the first alone.
  */
 export function dueLine(input: {
   cycleDays: number[];
+  promises?: Promises;
   elapsedDays: number;
   remainingDays: number;
   done: boolean;
   label: string;
   at: string;
 }): HouseLine {
-  const { cycleDays, elapsedDays, remainingDays, done, label, at } = input;
+  const { cycleDays, promises, elapsedDays, remainingDays, done, label, at } = input;
+  const kept = !promises
+    ? ""
+    : promises.of === 0
+      ? ` No due date on ${label} has come round yet, so he has stayed near evens.`
+      : ` Due dates kept on ${label}: ${promises.met} of ${promises.of}.`;
   if (done)
     return {
       p: [0.97, 0.03],
@@ -45,15 +70,15 @@ export function dueLine(input: {
   const survivors = cycleDays.filter((t) => t > elapsedDays);
   if (survivors.length >= 5) {
     const k = survivors.filter((t) => t <= elapsedDays + remainingDays).length;
-    const p = clampP((k + 1) / (survivors.length + 2));
+    const p = weighed((k + 1) / (survivors.length + 2), promises);
     return {
       p: [p, 1 - p],
       sample: cycleDays.length,
-      note: `Clive read ${cycleDays.length} finished ${label}. Of the ${survivors.length} that were still open at this age, ${k} finished within the ${round(remainingDays)} days this one had when the book opened. He is unmoved by your optimism.`,
+      note: `Clive read ${cycleDays.length} finished ${label}. Of the ${survivors.length} that were still open at this age, ${k} finished within the ${round(remainingDays)} days this one had when the book opened.${kept} He is unmoved by your optimism.`,
       at,
     };
   }
-  if (cycleDays.length === 0)
+  if (cycleDays.length === 0 && !promises?.of)
     return {
       p: [0.5, 0.5],
       sample: 0,
@@ -61,11 +86,11 @@ export function dueLine(input: {
       at,
     };
   const k = cycleDays.filter((t) => t <= remainingDays).length;
-  const p = clampP(((k + 1) / (cycleDays.length + 2)) * 0.7);
+  const p = weighed(((k + 1) / (cycleDays.length + 2)) * 0.7, promises);
   return {
     p: [p, 1 - p],
     sample: cycleDays.length,
-    note: `This one is older than almost all of the ${cycleDays.length} finished ${label} Clive read, so he has shaded it down by 30%. Old tickets rarely improve with age.`,
+    note: `This one is older than almost all of the ${cycleDays.length} finished ${label} Clive read, so he has shaded it down by 30%.${kept} Old tickets rarely improve with age.`,
     at,
   };
 }
