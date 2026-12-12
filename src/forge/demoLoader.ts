@@ -8,6 +8,7 @@ import api, { route } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import { DEMO_ISSUES, seedDemo } from "../app/demo";
 import type { StorePort } from "../app/ports";
+import type { Market } from "../core/model";
 import { addDays, dayIn } from "../core/time";
 import { ForgeJira } from "./jira";
 
@@ -84,18 +85,14 @@ export async function demoStatus(store: StorePort) {
   return { state: state ?? null, steps: STEPS, own };
 }
 
-/**
- * Shuts the shop: rubs the odds off the work items, then clears every book, wallet and house rule. Jira keeps its
- * tickets and their comments. Returns false when the time ran out; call it again to carry on.
- */
-export async function clearShop(store: StorePort) {
-  const until = Date.now() + BUDGET_MS;
+/** Rubs the odds off the work items of these books. Returns false when the time ran out. */
+async function rubOff(store: StorePort, until: number, which: (m: Market) => boolean) {
   const app = new ForgeJira("app");
   const chalked = (await store.markets()).filter(
-    (m) => m.subject.issueId && m.oddsWritten !== undefined,
+    (m) => m.subject.issueId && m.oddsWritten !== undefined && which(m),
   );
   for (let i = 0; i < chalked.length; i += PARALLEL) {
-    if (Date.now() > until) return { finished: false };
+    if (Date.now() > until) return false;
     const batch = chalked.slice(i, i + PARALLEL);
     await Promise.all(
       batch.map((m) => app.setOdds(m.subject.issueId!, null).catch(() => undefined)),
@@ -104,6 +101,16 @@ export async function clearShop(store: StorePort) {
       markets: batch.map((m) => ({ value: { ...m, oddsWritten: undefined }, expected: m.version })),
     });
   }
+  return true;
+}
+
+/**
+ * Shuts the shop: rubs the odds off the work items, then clears every book, wallet and house rule. Jira keeps its
+ * tickets and their comments. Returns false when the time ran out; call it again to carry on.
+ */
+export async function clearShop(store: StorePort) {
+  const until = Date.now() + BUDGET_MS;
+  if (!(await rubOff(store, until, () => true))) return { finished: false };
   const finished = await store.wipe(Math.max(1000, until - Date.now()));
   const state = await kvs.get<DemoState>(KEY);
   if (finished && state) await kvs.set(KEY, { ...state, step: 0, cursor: 0, loadedAt: undefined });
@@ -171,13 +178,31 @@ export async function demoStep(
           `The demo needs sprints to bet on, and ${s.projectKey} has none. Create a Scrum project, or turn on Sprints under Project settings, Features.`,
         );
       s.boardId = board.id;
+      // The loader renames sprints and sets their dates, so it moves into an empty house or its own.
+      const theirs = await call<{ issues: { key: string }[] }>(route`/rest/api/3/search/jql`, {
+        method: "POST",
+        body: {
+          jql: `project = "${s.projectKey}" AND sprint IS NOT EMPTY AND statusCategory != Done AND (labels IS EMPTY OR labels != "the-pit-demo")`,
+          fields: ["summary"],
+          maxResults: 1,
+        },
+      });
+      if (theirs.issues.length)
+        throw new Error(
+          `${s.projectKey} has real work in its sprints (${theirs.issues[0]!.key}, for one), and the demo would rearrange the furniture. Give it an empty Scrum project, and use "Open the books" for ${s.projectKey}.`,
+        );
       const me = await call<{ timeZone?: string }>(route`/rest/api/3/myself`);
       s.timeZone = me.timeZone ?? "UTC";
       break;
     }
     case 1: {
-      // Clear the old books before touching any work item, so Jira's triggers find nothing to settle.
-      finished = await store.wipe(Math.max(1000, until - Date.now()));
+      // Clear the old books before touching any work item, so Jira's triggers find nothing to settle. The demo's own
+      // work items get new odds in the last step; everybody else's come off here.
+      const elsewhere = (m: Market) =>
+        !m.demo || !m.subject.issueKey?.startsWith(`${s.projectKey}-`);
+      finished =
+        (await rubOff(store, until, elsewhere)) &&
+        (await store.wipe(Math.max(1000, until - Date.now())));
       break;
     }
     case 2: {

@@ -75,6 +75,17 @@ describe("the back office door", () => {
   });
 });
 
+describe("a colleague Forge has not met", () => {
+  it("gets Forge's own Allow access screen, so that one error is passed on whole", async () => {
+    api.on("GET", /project\/search/, () => {
+      throw Object.assign(new Error("Authentication Required"), {
+        name: "NEEDS_AUTHENTICATION_ERR",
+      });
+    });
+    await expect(call("projects")).rejects.toMatchObject({ name: "NEEDS_AUTHENTICATION_ERR" });
+  });
+});
+
 describe("a method nobody wrote", () => {
   it("is answered politely", async () => {
     expect(await call("print-money")).toEqual({

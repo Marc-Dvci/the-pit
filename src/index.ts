@@ -57,6 +57,11 @@ const str = (x: unknown, what: string) => {
   return x.trim();
 };
 
+/** Forge's own cue to show a colleague "Allow access". It has to reach the platform, so it is never turned into a line of text. */
+const letThrough = (e: unknown) => {
+  if ((e as Error)?.name === "NEEDS_AUTHENTICATION_ERR") throw e;
+};
+
 const resolver = new Resolver();
 type Req = { payload: Record<string, unknown>; context: Context };
 
@@ -104,6 +109,7 @@ resolver.define("call", async (req) => {
     );
     return { ok: true, data };
   } catch (e) {
+    letThrough(e);
     return { ok: false, error: (e as Error).message };
   }
 });
@@ -145,6 +151,7 @@ const action =
     try {
       return await fn(payload ?? {}, viewer(context ?? {}, true));
     } catch (e) {
+      letThrough(e);
       return { error: (e as Error).message };
     }
   };

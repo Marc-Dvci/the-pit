@@ -26,6 +26,8 @@ const TYPES = ["Epic", "Task", "Story", "Bug"].map((name, i) => ({
 }));
 const sprintsOf = (id: number) => `/rest/agile/1.0/board/${id}/sprint?state=active,future`;
 let store: MemoryStore;
+/** Open work in the project's sprints that the demo did not put there. */
+let theirs: { key: string }[];
 
 beforeEach(async () => {
   api.reset();
@@ -33,6 +35,8 @@ beforeEach(async () => {
   store = new MemoryStore();
   api.on("GET", "/rest/api/3/project/TRY", { body: { id: "1", key: "TRY", issueTypes: TYPES } });
   api.on("GET", "/rest/api/3/myself", { body: { timeZone: "Europe/Paris" } });
+  theirs = [];
+  api.on("POST", "/rest/api/3/search/jql", () => ({ body: { issues: theirs } }));
   await demoStart("try");
 });
 
@@ -54,6 +58,15 @@ describe("checking the project", () => {
     expect(await demoStep(store, you)).toMatchObject({ step: 1, boardId: 71 });
   });
 
+  it("keeps its hands off a project whose sprints have real work in them", async () => {
+    boards({ id: 70, type: "simple" });
+    api.on("GET", sprintsOf(70), { body: { values: [{ id: 3, name: "Sprint 41" }] } });
+    theirs = [{ key: "TRY-7" }];
+    await expect(demoStep(store, you)).rejects.toThrow("real work in its sprints (TRY-7");
+    expect((await demoStatus(store)).state).toMatchObject({ step: 0 });
+    expect(api.calls.filter((c) => c.method === "PUT")).toEqual([]);
+  });
+
   it("says what to do about a project with no sprints, and stays on the step", async () => {
     boards({ id: 72, type: "simple" });
     api.on("GET", sprintsOf(72), { status: 400, body: {} });
@@ -72,6 +85,30 @@ describe("your own books", () => {
       ],
     });
     expect((await demoStatus(store)).own).toBe(1);
+  });
+
+  it("take their odds with them when the demo moves in", async () => {
+    boards({ id: 70, type: "simple" });
+    api.on("GET", sprintsOf(70), { body: { values: [] } });
+    api.on("GET", "/rest/api/3/field", {
+      body: [{ id: "customfield_7", schema: { custom: "x/static/pit-odds" } }],
+    });
+    api.on("PUT", "/rest/api/3/app/field/customfield_7/value", { status: 204 });
+    const on = (id: string, issueKey: string, demo: boolean) => ({
+      value: market({ id, demo, subject: { issueId: id, issueKey }, oddsWritten: 33 }),
+      expected: 0,
+    });
+    await store.commit({
+      markets: [on("41", "OWN-1", false), on("42", "OLD-1", true), on("43", "TRY-1", true)],
+    });
+    await demoStep(store, you);
+    expect(await demoStep(store, you)).toMatchObject({ step: 2 });
+    expect(await store.markets()).toEqual([]);
+    const cleared = api.calls.filter((c) => c.method === "PUT").map((c) => c.body);
+    expect(cleared).toEqual([
+      { updates: [{ issueIds: [41], value: null }] },
+      { updates: [{ issueIds: [42], value: null }] },
+    ]);
   });
 
   it("go when the shop shuts, and take their odds off the work items", async () => {
