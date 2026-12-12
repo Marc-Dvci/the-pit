@@ -17,12 +17,13 @@ export function pick<T>(lines: readonly T[], seed: string): T {
 
 const FILING_CODA = [
   "The Pit takes no view. The Pit is, however, writing it down.",
-  "This is entirely allowed. That is rather the point.",
+  "Elsewhere this is a crime. In Jira it is an update.",
   "Nobody is in trouble. Somebody may be in a meeting.",
   "The market thanks them for their candour.",
-  "Draw your own conclusions. Everyone else will.",
+  "Draw your own conclusions. Everyone else already has.",
   "No further questions. Several further chips.",
   "Read into it what you like. Clive has.",
+  "It is the most honest thing anyone has written on this ticket.",
 ] as const;
 
 /** The insider filing posted on the work item when someone with inside knowledge trades it. */
@@ -60,11 +61,12 @@ export const SETTLED_YES = [
   "Delivered. Against several people's better judgement.",
   "It shipped. Somebody owes somebody a pint.",
   "Done on time. Nobody saw that coming, except the people who did.",
+  "Done on time. An enquiry has been opened.",
 ] as const;
 
 export const SETTLED_NO = [
   "Not delivered. The market knew. The status field did not.",
-  "Missed. The room called it. The roadmap did not.",
+  "Missed. The roadmap has been told, and is taking it badly.",
   "Late, as forecast. The Pit takes no pleasure in this. Some pleasure.",
 ] as const;
 
@@ -99,9 +101,17 @@ export const KEEN = [
   "Hope, or information. The price is the same.",
 ] as const;
 
+/** A book nobody has touched: the price is still Clive's, and Clive knows it. */
+export const UNTOUCHED = [
+  "No bets yet. Clive is talking to himself.",
+  "Clive's opening line. Nobody has argued, which worries him.",
+  "Untouched. Either everyone agrees or nobody has looked.",
+  "Waiting for somebody who was in the meeting.",
+] as const;
+
 /** The remarks a gap can draw, the first one the plainest. */
-export const remarks = (points: number): readonly string[] =>
-  Math.abs(points) < 5 ? AGREED : points < 0 ? GLOOMY : KEEN;
+export const remarks = (points: number, untouched = false): readonly string[] =>
+  Math.abs(points) < 5 ? (untouched ? UNTOUCHED : AGREED) : points < 0 ? GLOOMY : KEEN;
 
 /**
  * What the gap between the room and Clive reads as. A two-way book speaks of the work itself; a book of
@@ -150,10 +160,12 @@ export const CLIVE_SAYS = [
   "I have never once been surprised by a migration. Disappointed, often.",
   "Optimism is free. That is why I price it at nothing.",
   "The status field is written by the person with the least reason to say late.",
-  "In my experience, 'nearly there' is a range, not a place.",
+  "'Nearly there' is a distance, not a place. I have measured it.",
   "I do not have feelings about your sprint. I have seventeen data points.",
   "Back the work, not the person. The person is lovely. The work is late.",
   "When the room and I disagree, one of us knows something. It is usually the room.",
+  "They asked me for a confidence interval. I gave them Thursday to Easter.",
+  "I was told to be more of a team player. I asked for the sample size.",
 ] as const;
 
 export const cliveSays = (day: string) => pick(CLIVE_SAYS, day);
@@ -180,7 +192,7 @@ export const LOST = [
   "Lost. The chips have gone to a better place: the house.",
   "Not this time. The ticket did exactly what tickets do.",
   "Wrong, but wrong early, which is a kind of right.",
-  "Unlucky. Clive would like you to know he had it at the base rate.",
+  "Unlucky. Clive had it at the base rate, and is trying not to mention it.",
 ] as const;
 
 export const BREAK_TAKEN = [

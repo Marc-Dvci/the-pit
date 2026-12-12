@@ -89,12 +89,14 @@ import {
 } from "../core/trade";
 import { isStale, isZombie, zombieComment, ZOMBIE } from "../core/zombie";
 import {
+  type LineReader,
   lineForCount,
   lineForEver,
   lineForFlash,
   lineForIssue,
   lineForRelease,
   lineForSprint,
+  lineReader,
 } from "./lines";
 import {
   type Commit,
@@ -163,6 +165,11 @@ export class Pit {
         if (!(e instanceof Conflict) || attempt >= 3) throw e;
       }
     }
+  }
+
+  /** The shop's one clock: the site's remembered zone, or the caller's before anyone has opened the floor. */
+  private async zone() {
+    return (await this.store.settings()).timeZone ?? (await this.jira.timeZone());
   }
 
   // ---------------------------------------------------------------- wallets
@@ -267,10 +274,12 @@ export class Pit {
 
   async floor(viewer: Viewer) {
     const me = await this.wallet(viewer);
-    const siteZone = await this.jira.timeZone();
-    if (siteZone !== (await this.store.settings()).timeZone && validZone(siteZone))
-      await this.saveSettings({ timeZone: siteZone });
-    const settings = await this.store.settings();
+    let settings = await this.store.settings();
+    // The first person through the door sets the clock. A team across three time zones shares one closing time.
+    if (!settings.timeZone) {
+      const siteZone = await this.jira.timeZone();
+      if (validZone(siteZone)) settings = await this.saveSettings({ timeZone: siteZone });
+    }
     const all = await this.visible(await this.store.markets());
     const byId = new Map(all.map((m) => [m.id, m]));
     const [trades, filings, form, bounties, potatoes, drafts, mine] = await Promise.all([
@@ -298,7 +307,11 @@ export class Pit {
     const cards = varied(
       open
         .map((m) => card(m))
-        .sort((a, b) => Math.abs(b.inside.points) - Math.abs(a.inside.points)),
+        .sort(
+          (a, b) =>
+            Math.abs(b.inside.points) - Math.abs(a.inside.points) ||
+            a.closesAt.localeCompare(b.closesAt),
+        ),
     );
     const nap = cards.find((c) => c.outcomes.length === 2);
     const napIssue = nap?.issueKey ? await this.jira.issue(nap.issueKey) : null;
@@ -495,6 +508,8 @@ export class Pit {
       closesAt: m.closesAt,
       spark: [...m.history.slice(-40).map((h) => h.p[0] ?? 0), p],
       doubter: doubter(trades, you),
+      assignee: issue?.assigneeName ?? null,
+      untraded: m.trades === 0,
     };
   }
 
@@ -506,24 +521,33 @@ export class Pit {
     const now = this.now();
     const all = await this.visible(await this.store.markets());
     const open = all.filter((m) => m.status === "open" && m.outcomes.length === 2);
-    const gap = (m: Market) => Math.abs(prices(m.book)[0]! - (m.house.p[0] ?? 0));
-    const wanted = open
-      .filter((m) => {
-        const price = prices(m.book)[0]!;
-        return (
-          m.kind === "release" ||
-          m.kind === "ever" ||
-          doubted({ price, clive: m.house.p[0] ?? price })
-        );
-      })
-      .sort((a, b) => gap(b) - gap(a))
-      .slice(0, 10);
-    const widest = [...open].sort((a, b) => gap(b) - gap(a))[0];
-    if (widest && !wanted.includes(widest)) wanted.unshift(widest);
-    const [flagged, bounties] = await Promise.all([
-      this.flaggedKeys(wanted),
-      this.store.bounties(),
-    ]);
+    const price = (m: Market) => prices(m.book)[0]!;
+    const gap = (m: Market) => Math.abs(price(m) - (m.house.p[0] ?? 0));
+    const soonest = (a: Market, b: Market) => a.closesAt.localeCompare(b.closesAt);
+    const [flagged, bounties] = await Promise.all([this.flaggedKeys(open), this.store.bounties()]);
+    // A real project has more doubt than one page can print. The lowest prices nobody has flagged go first, and the
+    // page keeps a few spare in case a ticket turns out to be done.
+    const doubts = open
+      .filter(
+        (m) => m.kind === "due" && doubted({ price: price(m), clive: m.house.p[0] ?? price(m) }),
+      )
+      .sort((a, b) => price(a) - price(b) || soonest(a, b));
+    const up = (m: Market) => flagged.has(m.subject.issueKey ?? "");
+    const widest = [...open].sort(
+      (a, b) => gap(b) - gap(a) || price(a) - price(b) || soonest(a, b),
+    );
+    const wanted = [
+      ...new Set([
+        ...widest.slice(0, 2),
+        ...doubts.filter((m) => !up(m)).slice(0, 8),
+        ...doubts.filter(up).slice(0, 4),
+        ...open
+          .filter((m) => m.kind === "release")
+          .sort(soonest)
+          .slice(0, 1),
+        ...open.filter((m) => m.kind === "ever").slice(0, 3),
+      ]),
+    ];
     const stories = (
       await Promise.all(
         wanted.map(async (m) => {
@@ -837,18 +861,30 @@ export class Pit {
     if (!issue) throw new Error("You cannot see that work item.");
     if (!issue.dueDate)
       throw new Error("This work item has no due date. The Pit needs something to bet against.");
+    const { market } = await this.openBy(viewer, issue, issue.dueDate);
+    return card(market);
+  }
+
+  /** A book on a work item reaching Done by the end of a day: its due date, or the last day of its sprint. */
+  private async openBy(
+    viewer: Viewer | null,
+    issue: IssueFacts,
+    day: string,
+    sprint?: string,
+    read?: LineReader,
+  ) {
     if (issue.statusCategory === "done")
       throw new Error("This is already done. Even The Pit will not take that bet.");
-    const tz = await this.jira.timeZone();
-    const deadline = endOfDay(issue.dueDate, tz);
+    const settings = await this.store.settings();
+    const tz = await this.zone();
+    const deadline = endOfDay(day, tz);
     if (Date.parse(deadline) <= Date.parse(this.now()))
       throw new Error("The due date has passed. That ship has sailed, or has not.");
-    const settings = await this.store.settings();
-    const house = await lineForIssue(this.jira, settings, issue, deadline, this.now());
-    const { market } = await this.createMarket({
-      id: `due-${issue.id}-${issue.dueDate}`,
+    const house = await lineForIssue(this.jira, settings, issue, deadline, this.now(), read);
+    return this.createMarket({
+      id: `due-${issue.id}-${day}`,
       kind: "due",
-      question: `Will ${issue.key} be done by ${shortDay(deadline, tz)}?`,
+      question: `Will ${issue.key} be done by ${shortDay(deadline, tz)}${sprint ? `, the end of ${sprint}` : ""}?`,
       subject: {
         issueKey: issue.key,
         issueId: issue.id,
@@ -862,7 +898,101 @@ export class Pit {
       openedBy: viewer?.accountId ?? "the-pit",
       insiders: issue.assigneeId ? [issue.assigneeId] : [],
     });
-    return card(market);
+  }
+
+  /**
+   * Opens the shop on a real project: a book on every open work item with a date ahead of it, every dated
+   * release and the running sprint. Work in the sprint with no due date of its own closes when the sprint
+   * does. It stops when the time is up and says so; call it again and it carries on where it left off.
+   */
+  async openShop(
+    viewer: Viewer | null,
+    input: { projectKey: string; budgetMs?: number },
+  ): Promise<ShopReport> {
+    const key = input.projectKey.trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(key))
+      throw new Error("Give the key of a project, for example OPS.");
+    const projects = await this.jira.visibleProjects();
+    if (projects !== "all" && !projects.includes(key))
+      throw new Error(`You cannot see a project called ${key}, so neither can The Pit.`);
+    const until = Date.now() + (input.budgetMs ?? SHOP.budgetMs);
+    let settings = await this.store.settings();
+    if (!settings.timeZone) {
+      const zone = await this.jira.timeZone();
+      if (validZone(zone)) settings = await this.saveSettings({ timeZone: zone });
+    }
+    if (!settings.autoProjects.includes(key) || !settings.zombieProjects.includes(key))
+      settings = await this.saveSettings({
+        autoProjects: [...settings.autoProjects, key],
+        zombieProjects: [...settings.zombieProjects, key],
+      });
+    const tz = settings.timeZone ?? "UTC";
+    const today = dayIn(this.now(), tz);
+    const sprints = (await this.jira.sprints(key).catch(() => [])).filter(
+      (s) => s.state === "active",
+    );
+    const wanted = new Map<string, { issue: IssueFacts; day: string; sprint?: string }>();
+    for (const issue of await this.jira.dated(key, SHOP.work))
+      if (issue.dueDate && issue.dueDate >= today)
+        wanted.set(issue.key, { issue, day: issue.dueDate });
+    for (const s of sprints) {
+      const day = s.endDate && dayIn(s.endDate, tz);
+      if (!day || day < today) continue;
+      for (const issue of await this.jira.inSprint(s.id))
+        if (issue.statusCategory !== "done" && !issue.dueDate && !wanted.has(issue.key))
+          wanted.set(issue.key, { issue, day, sprint: s.name });
+    }
+    const releases = (await this.jira.versions(key).catch(() => []))
+      .filter((v) => !v.released && v.releaseDate && v.releaseDate >= today)
+      .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!))
+      .slice(0, SHOP.releases);
+
+    const have = new Set((await this.store.markets()).map((m) => m.id));
+    const queue = [...wanted.values()]
+      .sort((a, b) => a.day.localeCompare(b.day))
+      .slice(0, SHOP.work)
+      .filter((w) => !have.has(`due-${w.issue.id}-${w.day}`));
+    const report: ShopReport = {
+      projectKey: key,
+      opened: 0,
+      work: 0,
+      releases: 0,
+      sprints: 0,
+      undated: 0,
+      finished: false,
+      line: "",
+    };
+    const read = lineReader(this.jira, settings);
+    const bets = viewer ?? { accountId: "the-pit" };
+    for (const s of sprints)
+      if (!have.has(`spr-${s.id}`)) {
+        await this.openSprint(bets, { sprintId: s.id, projectKey: key });
+        report.opened += 1;
+      }
+    for (const v of releases)
+      if (!have.has(`rel-${v.id}-${v.releaseDate}`)) {
+        await this.openRelease(bets, { versionId: v.id });
+        report.opened += 1;
+      }
+    let left = queue.length;
+    for (let i = 0; i < queue.length && Date.now() < until; i += SHOP.parallel) {
+      const batch = queue.slice(i, i + SHOP.parallel);
+      const done = await Promise.allSettled(
+        batch.map((w) => this.openBy(viewer, w.issue, w.day, w.sprint, read)),
+      );
+      report.opened += done.filter((d) => d.status === "fulfilled" && d.value.created).length;
+      left -= batch.length;
+    }
+    report.finished = left <= 0;
+    const open = (await this.store.markets()).filter(
+      (m) => m.status === "open" && m.subject.projectKey === key,
+    );
+    report.work = open.filter((m) => m.kind === "due").length;
+    report.releases = open.filter((m) => m.kind === "release").length;
+    report.sprints = open.filter((m) => m.kind === "sprint").length;
+    if (report.finished && viewer) report.undated = await this.jira.undated(key).catch(() => 0);
+    report.line = shopLine(report);
+    return report;
   }
 
   async openRelease(viewer: Viewer, input: { versionId: string }) {
@@ -871,7 +1001,7 @@ export class Pit {
     if (version.released)
       throw new Error("That release has shipped. The Pit does not bet on history.");
     if (!version.releaseDate) throw new Error("This release has no release date to bet against.");
-    const tz = await this.jira.timeZone();
+    const tz = await this.zone();
     const deadline = endOfDay(version.releaseDate, tz);
     if (Date.parse(deadline) <= Date.parse(this.now()))
       throw new Error("The release date has passed.");
@@ -1113,7 +1243,8 @@ export class Pit {
     });
     if (!m) return null;
     const paid = await this.payOut(m);
-    if (m.subject.issueKey && paid.wasOpen) {
+    // A book nobody traded settles quietly: a real project has many tickets, and they get enough email.
+    if (m.subject.issueKey && paid.wasOpen && m.trades > 0) {
       const line = pick(verdict.winner === 0 ? SETTLED_YES : SETTLED_NO, m.id);
       await this.jira
         .comment(
@@ -1197,7 +1328,7 @@ export class Pit {
     if (!m) return;
     await this.payOut(m);
     await this.resolveAccas(m.id).catch(() => undefined);
-    if (m.subject.issueKey)
+    if (m.subject.issueKey && m.trades > 0)
       await this.jira
         .comment(
           m.subject.issueKey,
@@ -1312,7 +1443,7 @@ export class Pit {
           continue;
         }
       }
-      if (isZombie(m, now) && m.subject.issueKey) {
+      if (m.trades > 0 && isZombie(m, now) && m.subject.issueKey) {
         await this.jira.comment(m.subject.issueKey, zombieComment(m)).catch(() => undefined);
         await this.retry(async () => {
           const fresh = await this.store.market(m.id);
@@ -1355,11 +1486,28 @@ export class Pit {
     report.accas = await this.resolveAccas();
     const settings = await this.store.settings();
     for (const project of settings.zombieProjects) {
-      for (const issue of await this.jira.stale(project, ZOMBIE.staleDays, 5)) {
-        if (!isStale(issue.updated, now)) continue;
-        if (await this.openEver(issue)) report.opened += 1;
+      const open = (await this.store.markets()).filter(
+        (m) => m.status === "open" && m.subject.projectKey === project,
+      );
+      const taken = new Set(open.map((m) => m.subject.issueKey));
+      let watches = open.filter((m) => m.kind === "ever").length;
+      for (const issue of await this.jira.stale(project, ZOMBIE.staleDays, 20)) {
+        // Five watches a project. Every backlog has more dead than that, and The Pit is not a cemetery.
+        if (watches >= ZOMBIE.watches) break;
+        if (taken.has(issue.key) || !isStale(issue.updated, now)) continue;
+        if (await this.openEver(issue)) {
+          report.opened += 1;
+          watches += 1;
+        }
       }
     }
+    // Work dated, or pulled into a sprint, since the last sweep. The demo company opens its own.
+    for (const project of settings.autoProjects)
+      if (project !== settings.demoProject)
+        report.opened += await this.openShop(null, { projectKey: project }).then(
+          (r) => r.opened,
+          () => 0,
+        );
     return report;
   }
 
@@ -1790,19 +1938,28 @@ export class Pit {
 
   async openDraft(viewer: Viewer, input: { projectKey: string }) {
     if (viewer.agent) throw new Error("Agents may not host a draft.");
-    const sprints = await this.jira.sprints(input.projectKey);
-    const sprint =
-      sprints.find((s) => s.state === "future") ?? sprints.find((s) => s.state === "active");
-    const items = sprint
-      ? await this.jira.inSprint(sprint.id)
-      : await this.jira.search(
-          `project = "${input.projectKey}" AND statusCategory != Done AND assignee is EMPTY`,
-          40,
-        );
-    const pool: DraftTicket[] = items
-      .filter((i) => !i.assigneeId && i.statusCategory !== "done")
-      .slice(0, 40)
-      .map((i) => ({ key: i.key, summary: i.summary, points: i.storyPoints ?? undefined }));
+    const free = (items: IssueFacts[]): DraftTicket[] =>
+      items
+        .filter((i) => !i.assigneeId && i.statusCategory !== "done")
+        .slice(0, 40)
+        .map((i) => ({ key: i.key, summary: i.summary, points: i.storyPoints ?? undefined }));
+    // The next sprint if anybody has planned it, else this one, else whatever the backlog has lying about.
+    const sprints = (await this.jira.sprints(input.projectKey).catch(() => []))
+      .filter((s) => s.state !== "closed")
+      .sort((a, b) => (a.state === b.state ? a.id - b.id : a.state === "future" ? -1 : 1));
+    let sprint: (typeof sprints)[number] | undefined;
+    let pool: DraftTicket[] = [];
+    for (const s of sprints.slice(0, 4)) {
+      const tickets = free(await this.jira.inSprint(s.id));
+      if (tickets.length < 2) continue;
+      [sprint, pool] = [s, tickets];
+      break;
+    }
+    if (!sprint) pool = free(await this.jira.unassigned(input.projectKey, 40));
+    if (pool.length < 2)
+      throw new Error(
+        `A draft needs at least two unassigned tickets, and ${input.projectKey} has ${pool.length ? "one" : "none"}. Either planning is finished or somebody is hiding them.`,
+      );
     const id = `draft-${input.projectKey}`;
     const existing = await this.store.draft(id);
     if (existing && existing.phase !== "done")
@@ -2067,6 +2224,36 @@ export type RoomAnswer = {
   text: string;
   percent: number;
 };
+
+/** How much of a real project opens at once: the nearest deadlines first, inside Forge's 25 seconds. */
+export const SHOP = { work: 60, releases: 3, parallel: 5, budgetMs: 11_000 };
+
+export type ShopReport = {
+  projectKey: string;
+  /** Books opened by this call. */
+  opened: number;
+  /** Books open on the project now, by kind. */
+  work: number;
+  releases: number;
+  sprints: number;
+  /** Open work items with no due date. */
+  undated: number;
+  finished: boolean;
+  line: string;
+};
+
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+
+export function shopLine(r: ShopReport): string {
+  if (r.work + r.releases + r.sprints === 0)
+    return `Nothing on ${r.projectKey} has a date on it, so there is nothing to be late for. Give one work item a due date, or start a sprint with an end date, and the shop opens.`;
+  const on = [
+    many(r.work, "work item"),
+    ...(r.releases ? [many(r.releases, "release")] : []),
+    ...(r.sprints ? [many(r.sprints, "sprint")] : []),
+  ].join(", ");
+  return `Open for business on ${r.projectKey}: ${on}.${r.undated ? ` ${many(r.undated, "open ticket has", "open tickets have")} no due date. The Pit admires the honesty.` : ""}`;
+}
 
 /** Breaks a trader can take, in hours. */
 export const BREAKS = [1, 24, 168];

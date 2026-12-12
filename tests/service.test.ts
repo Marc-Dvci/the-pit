@@ -347,7 +347,7 @@ describe("incidents and zombies", () => {
     });
     const report = await pit.sweep();
     expect(report.zombies).toBe(1);
-    expect(world.comments.at(-1)!.text).toContain("closing it with dignity");
+    expect(world.comments.at(-1)!.text).toContain("closing it, with dignity");
     expect((await pit.sweep()).zombies).toBe(0);
   });
 });

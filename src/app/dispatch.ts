@@ -83,6 +83,10 @@ export function dispatch(
       return pit.cashOut(viewer, { marketId: str(p.marketId, "The book") });
     case "open-due":
       return pit.openDue(viewer, str(p.issueKey ?? issueKey, "The work item"));
+    case "open-shop":
+      return pit.openShop(viewer, { projectKey: str(p.projectKey, "The project") });
+    case "projects":
+      return jira.projects();
     case "open-release":
       return pit.openRelease(viewer, { versionId: str(p.versionId, "The release") });
     case "open-count":

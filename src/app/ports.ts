@@ -59,6 +59,12 @@ export interface JiraPort {
   finished(projectKey: string, issueType: string | null, days: number): Promise<IssueFacts[]>;
   /** Work items in a project whose due date passed in the last `days` days, latest first. */
   promised(projectKey: string, days: number): Promise<IssueFacts[]>;
+  /** Open work items in a project due today or later, soonest first. */
+  dated(projectKey: string, max: number): Promise<IssueFacts[]>;
+  /** How many open work items in a project have no due date. */
+  undated(projectKey: string): Promise<number>;
+  /** Open work items in a project that nobody is assigned to. */
+  unassigned(projectKey: string, max: number): Promise<IssueFacts[]>;
   inVersion(versionId: string): Promise<IssueFacts[]>;
   inSprint(sprintId: number): Promise<IssueFacts[]>;
   /** Open work items in a project untouched for at least `days` days, oldest first. */
@@ -82,6 +88,8 @@ export interface JiraPort {
   /** People who can be assigned a work item, for hot potatoes. */
   assignable(issueKey: string, query: string): Promise<Person[]>;
   visibleProjects(): Promise<string[] | "all">;
+  /** Projects the caller can see, most recently busy first, for the pickers. */
+  projects(): Promise<{ key: string; name: string }[]>;
   timeZone(): Promise<string>;
 }
 
@@ -98,7 +106,7 @@ export type Settings = {
   demoHistory?: Record<string, number[]>;
   demoProject?: string;
   demoLoadedAt?: string;
-  /** The site's time zone, remembered from the last person to open the floor, for triggers. */
+  /** The site's time zone, remembered from the first person to open the floor, for triggers. */
   timeZone?: string;
 };
 

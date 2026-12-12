@@ -50,6 +50,10 @@ export type Story = {
   closesAt: string;
   spark: number[];
   doubter: Doubter | null;
+  /** Whose name Jira has on it. */
+  assignee?: string | null;
+  /** Nobody has bet on it yet: the room's price is still Clive's opening line. */
+  untraded?: boolean;
 };
 
 export type Result = { name: string; summary?: string; won: boolean; clive: number };
@@ -130,6 +134,10 @@ export const doubted = (s: Pick<Story, "price" | "clive">) =>
   s.price < DOUBT.price || percent(s.price) - percent(s.clive) <= DOUBT.points;
 
 export function headline(s: Story): string {
+  if (s.untraded)
+    return s.price < 0.5
+      ? "Ticket late, says man who has never met it"
+      : "No bets yet. Ticket calm";
   const move = percent(s.price) - percent(s.first);
   if (move <= -25)
     return s.status ? `‘${s.status}’, claims ticket` : `${s.name} drifts. Nobody meets its eye`;
@@ -139,13 +147,37 @@ export function headline(s: Story): string {
   return "Shock as ticket nearly finished";
 }
 
-function askLine(d: Doubter | null): string {
-  if (!d) return "Nobody has put a name to it. Start with the assignee.";
+function askLine(d: Doubter | null, assignee?: string | null): string {
+  if (!d)
+    return assignee
+      ? `Nobody has bet against it yet. Ask ${assignee}, whose name is on it.`
+      : "Nobody has bet against it, and nobody is assigned to it. Those may be related.";
   if (d.you) return `Ask yourself. You laid ${d.chips}.`;
   return `Ask ${d.name}, who laid ${d.chips}${d.insider ? " and has worked on it" : ""}.`;
 }
 
 function leadStory(s: Story, timeZone: string): Lead {
+  if (s.untraded)
+    return {
+      headline: headline(s),
+      standfirst: `Clive opens it at ${percent(s.clive)}%. Nobody has argued with him yet, and it shows.`,
+      body: [
+        stop(s.summary ? `“${s.summary}”` : s.name),
+        "That is the price from your past work alone. Anyone who knows better can say so, in chips.",
+        ...(s.status
+          ? [
+              `“It is ${s.status.toLowerCase()},” said a source close to the ticket. The source was the ticket.`,
+            ]
+          : []),
+      ],
+      name: s.name,
+      issueKey: s.issueKey,
+      percent: percent(s.price),
+      clive: percent(s.clive),
+      odds: odds(s.price),
+      spark: s.spark,
+      house: s.clive,
+    };
   const body = [
     `${stop(s.summary ? `“${s.summary}”` : s.name)} It opened at ${odds(s.first)} and was last seen at ${odds(s.price)}${
       s.price < s.first ? ", heading for the car park" : s.price > s.first ? ", looking smug" : ""
@@ -198,6 +230,9 @@ const ADS = [
   "FREE TO GOOD HOME. Legacy service. Answers to ‘Temporary’.",
   "TUITION. Learn to say ‘done’. Beginners welcome.",
   "THANK YOU to the person who closed it without a comment. We think about you often.",
+  "MISSING. Definition of done. Last seen shortly before the deadline.",
+  "FOR HIRE. Story points, one careful owner, never converted into days.",
+  "RETIRED estimator seeks smaller numbers, and a quiet life.",
 ] as const;
 
 /** Three small ads a day, in turn, so a regular reader sees them all. */
@@ -230,7 +265,10 @@ export function frontPage(input: {
   const { now, timeZone, date, since, stories, results, vacancies, clive } = input;
   const work = stories.filter((s) => s.issueKey && s.kind !== "ever");
   const byGap = [...(work.length ? work : stories)].sort(
-    (a, b) => Math.abs(points(b)) - Math.abs(points(a)) || a.name.localeCompare(b.name),
+    (a, b) =>
+      Math.abs(points(b)) - Math.abs(points(a)) ||
+      a.price - b.price ||
+      a.name.localeCompare(b.name),
   );
   const top = byGap[0];
   const chase = work
@@ -244,7 +282,7 @@ export function frontPage(input: {
       percent: percent(s.price),
       clive: percent(s.clive),
       closesAt: s.closesAt,
-      ask: askLine(s.doubter),
+      ask: askLine(s.doubter, s.assignee),
     }));
   const stopPress = work
     .filter(
@@ -264,9 +302,11 @@ export function frontPage(input: {
   const flagged = top?.flaggedAt ? ", flagged" : "";
   const standup = [
     `${MASTHEAD.toUpperCase()}, ${day(now, timeZone)}`,
-    lead
-      ? `${lead.name}: the room says ${lead.percent}%, Clive says ${lead.clive}%${flagged}.`
-      : "No books open.",
+    !lead
+      ? "No books open."
+      : top?.untraded
+        ? `${lead.name}: Clive says ${lead.clive}%${flagged}, and nobody has argued yet.`
+        : `${lead.name}: the room says ${lead.percent}%, Clive says ${lead.clive}%${flagged}.`,
     ...chase.map((c) => `Not flagged: ${c.issueKey} at ${c.percent}%. ${c.ask}`),
     ...(release ? [`${release.name}: ${percent(release.price)}% to ship on time.`] : []),
   ].join("\n");
@@ -316,5 +356,7 @@ export function flagText(s: Story, by: string): string {
     ? ` ${d.name}${d.insider ? ", who has worked on it," : ""} laid ${d.chips} chips against it.`
     : "";
   const status = s.status ? ` Jira says ${s.status}.` : "";
+  if (s.untraded)
+    return `FLAG RAISED by ${by}, from The Pit. Clive gives this ${percent(s.clive)}%, from past work alone, and nobody in the room has argued.${status} ${pick(FLAG_CODA, s.marketId)}`;
   return `FLAG RAISED by ${by}, from The Pit. The room has this at ${percent(s.price)}%, against Clive's ${percent(s.clive)}%.${who}${status} ${pick(FLAG_CODA, s.marketId)}`;
 }

@@ -7,6 +7,7 @@ import { countdown, price, useSlip, useTick, type OddsFormat } from "../slip";
 import { Book } from "./Book";
 import { Celebrate, Toasts } from "./Celebrate";
 import { DraftRoom } from "./DraftRoom";
+import { AskTheRoom, OpenShop } from "./Opener";
 import { Paper } from "./Paper";
 import { SlipDock } from "./SlipDock";
 import { Busy, Gap, KIND, Spark, ago, chips, useLive, when } from "./ui";
@@ -50,6 +51,7 @@ export function Floor() {
   const now = useTick();
   const [tab, setTab] = useState<Tab>("books");
   const [detail, setDetail] = useState<string | null>(null);
+  const [worth, setWorth] = useState(false);
   const flash = useFlashes(data?.markets);
 
   useEffect(() => {
@@ -124,9 +126,17 @@ export function Floor() {
           <div className="who">
             {data.me.name} · next float in {countdown(data.me.nextFloatAt, now).text}
           </div>
+          <button
+            className="link-sm worth-btn"
+            aria-expanded={worth}
+            onClick={() => setWorth(!worth)}
+          >
+            What are these worth?
+          </button>
           <Format value={slip.format} onChange={slip.setFormat} />
         </div>
       </header>
+      {worth && <Worth onClose={() => setWorth(false)} />}
       {tape.length > 0 && (
         <div className="tape" aria-label="Latest trades">
           <div className="run">
@@ -155,8 +165,17 @@ export function Floor() {
           <span className="nap-text">
             <strong>{nap.issueKey ?? nap.versionName}</strong>{" "}
             {nap.summary ? `· ${nap.summary} · ` : "· "}
-            the room says {nap.outcomes[0]!.percent}%, Clive says{" "}
-            {Math.round(nap.outcomes[0]!.house * 100)}%. One of them knows something.
+            {nap.trades === 0 ? (
+              <>
+                Clive says {Math.round(nap.outcomes[0]!.house * 100)}%, and nobody has argued yet.
+                He finds this unnerving.
+              </>
+            ) : (
+              <>
+                the room says {nap.outcomes[0]!.percent}%, Clive says{" "}
+                {Math.round(nap.outcomes[0]!.house * 100)}%. One of them knows something.
+              </>
+            )}
             {data.commentary && (
               <span className="call">
                 <span className="call-tag">The call</span> {data.commentary}
@@ -185,13 +204,19 @@ export function Floor() {
               <div className="opening">
                 <p className="empty">No books open. The room is quiet. Too quiet.</p>
                 <p>
-                  Load the demo company into an empty Scrum project and the shop opens with ten days
-                  of trading behind it. Or name your own projects in the house rules, and every work
-                  item with a due date gets a book.
+                  Pick a project and every open work item with a due date gets a book, with the
+                  releases and the running sprint. Clive sets the opening prices from what your team
+                  has finished before. He will try to be kind.
                 </p>
-                <button className="chalk-btn solid" onClick={() => void openBackOffice()}>
-                  Open the back office
-                </button>
+                <OpenShop onOpened={() => void reload()} />
+                <p className="muted">
+                  Or{" "}
+                  <button className="link-sm" onClick={() => void openBackOffice()}>
+                    load the demo company
+                  </button>{" "}
+                  from the back office into an empty Scrum project, and the shop opens with ten days
+                  of somebody else's trading behind it.
+                </p>
               </div>
             ) : (
               <table className="board">
@@ -271,6 +296,15 @@ export function Floor() {
                   })}
                 </tbody>
               </table>
+            )}
+            {data.markets.length > 0 && (
+              <details className="opener">
+                <summary>Open another book</summary>
+                <h3>On a whole project</h3>
+                <OpenShop onOpened={() => void reload()} />
+                <h3>On anything JQL can answer</h3>
+                <AskTheRoom onOpened={() => void reload()} />
+              </details>
             )}
             {detail && (
               <div className="section" id="book-detail">
@@ -361,6 +395,7 @@ export function Floor() {
 
       {tab === "form" && (
         <div className="section">
+          {data.namingRights === data.me.id && <NameIt releases={data.markets} />}
           <h2>
             The form guide<span className="hand">ranked by calibration, not by luck</span>
           </h2>
@@ -416,6 +451,81 @@ export function Floor() {
       <Responsible onBreak={Boolean(data.me.coolOffUntil)} reload={reload} />
       <Celebrate floor={data} reload={() => void reload()} />
       <Toasts />
+    </div>
+  );
+}
+
+/** The plain answer about the chips: where they come from, what a price pays, and what they buy. */
+function Worth({ onClose }: { onClose: () => void }) {
+  return (
+    <section className="worth" aria-label="What chips are worth">
+      <p>
+        <strong>In money, nothing.</strong> They are free: 1,000 when you walk in, 500 more every
+        Monday, 2,500 at most. Nobody can buy them, sell them or get a pint with them.
+      </p>
+      <p>
+        <strong>On a bet, a price is a probability.</strong> At 25%, ten chips come back as 35 if it
+        happens. Being right early pays best. Being right at the retro pays nothing.
+      </p>
+      <p>
+        <strong>At work, they buy work.</strong> A bounty on the ticket nobody wants. A colleague to
+        take one off your hands, if they accept. First pick of the next sprint, and a ban on the
+        ticket you dread. The best forecaster names the next release, and that one cannot be bought.
+      </p>
+      <button className="chalk-btn" onClick={onClose}>
+        Right you are
+      </button>
+    </section>
+  );
+}
+
+/** Naming rights, for whoever heads the form guide: a real release, renamed in Jira. */
+function NameIt({ releases }: { releases: MarketCard[] }) {
+  const slip = useSlip();
+  const open = releases.filter((m) => m.kind === "release" && m.versionId);
+  const [id, setId] = useState("");
+  const [name, setName] = useState("");
+  const version = id || open[0]?.versionId || "";
+  if (open.length === 0) return null;
+  return (
+    <div className="naming">
+      <p>
+        <strong>You hold the naming rights.</strong> Call the release what you like. It goes on the
+        real release in Jira, so your mother may see it.
+      </p>
+      <div className="field">
+        <label htmlFor="name-which">Release</label>
+        <select id="name-which" value={version} onChange={(e) => setId(e.target.value)}>
+          {open.map((m) => (
+            <option key={m.versionId} value={m.versionId}>
+              {m.versionName}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="name-new">New name</label>
+        <input
+          id="name-new"
+          value={name}
+          maxLength={60}
+          placeholder="2.8 (Character-building weather)"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button
+          className="chalk-btn solid"
+          disabled={name.trim().length < 2}
+          onClick={() =>
+            void call<{ name: string }>("name-release", { versionId: version, name }).then(
+              (r) => {
+                slip.toast(`Jira now calls it ${r.name}. So does everyone else.`, "ok");
+                setName("");
+              },
+              (e: Error) => slip.toast(e.message, "err"),
+            )
+          }
+        >
+          Name it
+        </button>
+      </div>
     </div>
   );
 }

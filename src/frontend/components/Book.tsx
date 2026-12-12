@@ -269,8 +269,8 @@ export function Book({ issueKey, marketId }: { issueKey?: string; marketId?: str
       )}
       {m.insider && open && (
         <p className="muted">
-          You are {m.role} here, so your trades on this book are filed on the work item. That is
-          rather the point.
+          You are {m.role} here, so your trades on this book are filed on the work item. Think of it
+          as a status report that cost you something.
         </p>
       )}
 

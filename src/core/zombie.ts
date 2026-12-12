@@ -7,7 +7,7 @@ import type { Market } from "./model";
 import { prices } from "./lmsr";
 import { addDays } from "./time";
 
-export const ZOMBIE = { staleDays: 60, horizonDays: 90, threshold: 0.05, runDays: 14 };
+export const ZOMBIE = { staleDays: 60, horizonDays: 90, threshold: 0.05, runDays: 14, watches: 5 };
 
 export const isStale = (updatedAt: string, now: string) =>
   Date.parse(updatedAt) <= Date.parse(addDays(now, -ZOMBIE.staleDays));
@@ -26,5 +26,5 @@ export function isZombie(market: Market, now: string): boolean {
 
 export function zombieComment(market: Market): string {
   const p = Math.max(1, Math.round((prices(market.book)[0] ?? 0) * 100));
-  return `THE PIT. The market gives this ticket a ${p}% chance of ever being finished, and has done for ${ZOMBIE.runDays} days. The Pit proposes closing it with dignity. Nobody will notice. That is rather the point.`;
+  return `THE PIT. The market gives this ticket a ${p}% chance of ever being finished, and has done for ${ZOMBIE.runDays} days. The Pit proposes closing it, with dignity. No flowers, and no follow-up ticket.`;
 }

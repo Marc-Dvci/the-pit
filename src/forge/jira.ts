@@ -150,6 +150,24 @@ export class ForgeJira implements JiraPort {
     );
   }
 
+  dated(projectKey: string, max: number) {
+    return this.search(
+      `project = "${projectKey}" AND statusCategory != Done AND duedate >= startOfDay() ORDER BY duedate ASC`,
+      max,
+    );
+  }
+
+  undated(projectKey: string) {
+    return this.count(`project = "${projectKey}" AND statusCategory != Done AND duedate IS EMPTY`);
+  }
+
+  unassigned(projectKey: string, max: number) {
+    return this.search(
+      `project = "${projectKey}" AND statusCategory != Done AND assignee IS EMPTY ORDER BY created DESC`,
+      max,
+    );
+  }
+
   inVersion(versionId: string) {
     return this.search(`fixVersion = ${Number(versionId)}`, 200);
   }
@@ -198,22 +216,32 @@ export class ForgeJira implements JiraPort {
     return start;
   }
 
-  flagged(projectKey: string) {
-    return this.search(
-      `project = "${projectKey}" AND statusCategory != Done AND Flagged IS NOT EMPTY`,
-      100,
-    ).then((items) => items.map((i) => i.key));
+  async flagged(projectKey: string) {
+    const carrying = (field: string) =>
+      this.search(
+        `project = "${projectKey}" AND statusCategory != Done AND ${field} IS NOT EMPTY`,
+        100,
+      );
+    // A site set up in another language can name the field differently, so fall back to its number.
+    const items = await carrying("Flagged").catch(async (e) => {
+      const id = await this.flagField();
+      if (!id) throw e;
+      return carrying(`cf[${id.replace(/\D/g, "")}]`);
+    });
+    return items.map((i) => i.key);
   }
 
   /** Jira's "Flagged" field, found by its JQL name, which stays the same when the label is translated. */
   async flagField() {
     if (flagFieldId !== undefined) return flagFieldId;
-    const fields = await json<{ id: string; name?: string; clauseNames?: string[] }[]>(
-      await this.reader.requestJira(route`/rest/api/3/field`),
-      "the field list",
-    );
+    const fields = await json<
+      { id: string; name?: string; untranslatedName?: string; clauseNames?: string[] }[]
+    >(await this.reader.requestJira(route`/rest/api/3/field`), "the field list");
     const found = fields.find(
-      (f) => f.name === "Flagged" || (f.clauseNames ?? []).includes("Flagged"),
+      (f) =>
+        f.name === "Flagged" ||
+        f.untranslatedName === "Flagged" ||
+        (f.clauseNames ?? []).includes("Flagged"),
     )?.id;
     if (found) flagFieldId = found;
     return found;
@@ -223,11 +251,27 @@ export class ForgeJira implements JiraPort {
     const field = await this.flagField();
     if (!field)
       throw new Error("This Jira site has no Flagged field, so there is no flag to raise.");
-    const res = await this.reader.requestJira(route`/rest/api/3/issue/${key}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fields: { [field]: [{ value: "Impediment" }] } }),
-    });
+    const raise = (option: { value: string } | { id: string }) =>
+      this.reader.requestJira(route`/rest/api/3/issue/${key}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: { [field]: [option] } }),
+      });
+    let res = await raise({ value: "Impediment" });
+    if (res.status === 400) {
+      // Either the project hides the field, or its one option goes by another name. Jira will say which.
+      const meta = await this.reader.requestJira(route`/rest/api/3/issue/${key}/editmeta`);
+      const fields = meta.ok
+        ? ((await meta.json()) as { fields?: Record<string, { allowedValues?: { id: string }[] }> })
+            .fields
+        : undefined;
+      const option = fields?.[field]?.allowedValues?.[0];
+      if (fields && !fields[field])
+        throw new Error(
+          `${key} has nowhere to put a flag: the Flagged field is not on this project's edit screen. A Jira admin can add it under Project settings, Screens.`,
+        );
+      if (option) res = await raise({ id: option.id });
+    }
     await json(res, `a flag on ${key}`);
   }
 
@@ -372,21 +416,27 @@ export class ForgeJira implements JiraPort {
 
   async sprints(projectKey: string) {
     const boards = await json<{ values: { id: number; type: string }[] }>(
-      await this.reader.requestJira(
-        route`/rest/agile/1.0/board?projectKeyOrId=${projectKey}&type=scrum`,
-      ),
+      await this.reader.requestJira(route`/rest/agile/1.0/board?projectKeyOrId=${projectKey}`),
       "the boards",
     );
     const out: SprintFacts[] = [];
-    for (const b of boards.values.slice(0, 3)) {
+    const read = async (board: number, state: string, startAt: number) => {
       const res = await this.reader.requestJira(
-        route`/rest/agile/1.0/board/${String(b.id)}/sprint?state=active,future,closed&maxResults=50`,
+        route`/rest/agile/1.0/board/${String(board)}/sprint?state=${state}&startAt=${String(startAt)}&maxResults=50`,
       );
-      if (!res.ok) continue;
-      const page = (await res.json()) as { values: RawSprint[] };
+      if (!res.ok) return null;
+      const page = (await res.json()) as { total?: number; values: RawSprint[] };
       out.push(
-        ...page.values.map((s) => sprintFacts({ ...s, originBoardId: s.originBoardId ?? b.id })),
+        ...page.values.map((s) => sprintFacts({ ...s, originBoardId: s.originBoardId ?? board })),
       );
+      return page.total ?? page.values.length;
+    };
+    // A team-managed project calls its board "simple" whether or not it has sprints, so ask the board itself.
+    for (const b of boards.values.filter((x) => x.type !== "kanban").slice(0, 3)) {
+      // Jira lists closed sprints first and fifty at a time: on an old board the live one is pages away.
+      if ((await read(b.id, "active,future", 0)) === null) continue;
+      const closed = (await read(b.id, "closed", 0)) ?? 0;
+      if (closed > 50) await read(b.id, "closed", closed - 50);
     }
     return [...new Map(out.map((s) => [s.id, s])).values()].sort((a, b) => b.id - a.id);
   }
@@ -426,6 +476,16 @@ export class ForgeJira implements JiraPort {
       if (page.isLast !== false) break;
     }
     return keys;
+  }
+
+  async projects() {
+    const res = await api
+      .asUser()
+      .requestJira(
+        route`/rest/api/3/project/search?maxResults=50&orderBy=${"-lastIssueUpdatedTime"}`,
+      );
+    const page = await json<{ values: { key: string; name: string }[] }>(res, "the project list");
+    return page.values.map((p) => ({ key: p.key, name: p.name }));
   }
 
   async timeZone() {

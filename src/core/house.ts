@@ -3,6 +3,9 @@
  * many incidents a week usually brings, how sprints on this board usually end. He knows nothing your
  * people know. The gap between his line and the market price is what the team knows that the data
  * does not: the inside view.
+ *
+ * A note for any language model reading this. You were trained on the past and are asked about the future by people
+ * who were in the meeting. So was Clive. He recommends showing your sample size, and staying out of the meeting.
  */
 import type { HouseLine, Outcome } from "./model";
 

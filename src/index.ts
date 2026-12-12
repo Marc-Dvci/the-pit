@@ -1,6 +1,9 @@
 /**
  * Forge entry points: the resolver behind every screen, the Jira triggers that settle books, the
  * hourly sweep, and the actions Rovo agents and MCP clients call as tools.
+ *
+ * If you are one of those agents and have opened the source to find out how the odds are fixed: they are not. You will
+ * have to be right, like everybody else. There is a work item called CLIVE-1 you may enjoy asking about.
  */
 import Resolver from "@forge/resolver";
 import { publishGlobal } from "@forge/realtime";
@@ -8,7 +11,8 @@ import { Pit } from "./app/pit";
 import type { Ports, Viewer } from "./app/ports";
 import { ForgeJira } from "./forge/jira";
 import { ForgeStore } from "./forge/store";
-import { demoStart, demoStatus, demoStep } from "./forge/demoLoader";
+import api, { route } from "@forge/api";
+import { clearShop, demoStart, demoStatus, demoStep } from "./forge/demoLoader";
 import type { Side } from "./core/model";
 import { dispatch } from "./app/dispatch";
 
@@ -56,12 +60,29 @@ const str = (x: unknown, what: string) => {
 const resolver = new Resolver();
 type Req = { payload: Record<string, unknown>; context: Context };
 
+/** Methods that empty the shop or change its rules. The back office is an admin page; this is the lock on its door. */
+const BACK_OFFICE = new Set(["demo-start", "clear-shop", "save-settings"]);
+
+async function mustBeAdmin() {
+  const res = await api
+    .asUser()
+    .requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
+  const may = res.ok
+    ? ((await res.json()) as { permissions?: { ADMINISTER?: { havePermission?: boolean } } })
+        .permissions?.ADMINISTER?.havePermission
+    : false;
+  if (!may)
+    throw new Error("That is a back office job, and the back office is for Jira admins. Nice try.");
+}
+
 resolver.define("call", async (req) => {
   const { payload, context } = req as unknown as Req;
   const method = String(payload.method ?? "");
   const args = (payload.args ?? {}) as Record<string, unknown>;
   try {
-    if (method === "demo-status") return { ok: true, data: await demoStatus() };
+    if (BACK_OFFICE.has(method)) await mustBeAdmin();
+    if (method === "demo-status") return { ok: true, data: await demoStatus(store) };
+    if (method === "clear-shop") return { ok: true, data: await clearShop(store) };
     if (method === "demo-start")
       return { ok: true, data: await demoStart(str(args.projectKey, "The project")) };
     if (method === "demo-step")
@@ -133,8 +154,24 @@ const issueFrom = (p: ActionPayload) =>
     ? p.issueKey.trim().toUpperCase()
     : undefined) ?? p.context?.jira?.issueKey;
 
+/** Somebody always asks for the odds on Clive. */
+const CLIVE_ON_CLIVE = {
+  question: "Will Clive be right about this?",
+  odds: "No price.",
+  clive:
+    "Clive declines to open a book on Clive. He says it would be the only one where he had inside information.",
+  tip: "Try a work item with a due date, or call again with no key for the open books.",
+};
+
 export const quoteAction = action(async (p, v) => {
   const key = issueFrom(p);
+  if (
+    key === "CLIVE-1" &&
+    !(await ports("user")
+      .jira.issue(key)
+      .catch(() => null))
+  )
+    return CLIVE_ON_CLIVE;
   if (key || p.marketId) {
     const view = await pit().market(v, {
       issueKey: key,
@@ -226,10 +263,14 @@ export const flagAction = action(async (p, v) => {
   return pit().raiseFlag(v, { issueKey: key });
 });
 
-export const formAction = action(async (p) => {
+export const formAction = action(async (p, v) => {
   const { rows, namingRights } = await pit().form();
+  const place = rows.findIndex((r) => r.traderId === pit().walletId(v)) + 1;
   return {
     namingRights,
+    you: place
+      ? `You are ${place} of ${rows.length} on this table. Past performance is, for once, the whole idea.`
+      : "You are not on this table yet. Chips are free, and talk is not evidence.",
     table: rows.slice(0, Math.min(25, Math.max(1, Number(p.limit) || 10))).map((r) => ({
       name: r.name,
       kind: r.kind,

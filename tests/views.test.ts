@@ -95,10 +95,16 @@ describe("a market card", () => {
       market({
         book: openBook([0.5, 0.5], 100),
         house: { p: [0.48, 0.52], sample: 10, note: "Clive", at: NOW },
+        trades: 3,
       }),
     );
     expect(Math.abs(c.inside.points)).toBeLessThan(5);
     expect(c.inside.line).toBe("The room agrees with Clive. For once.");
+  });
+
+  it("does not claim the room agrees when nobody in it has bet", () => {
+    const c = card(market({ trades: 0 }));
+    expect(c.inside.line).toBe("No bets yet. Clive is talking to himself.");
   });
 
   it("charts the last forty price points, and all of them when there are fewer", () => {

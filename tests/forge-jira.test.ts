@@ -464,6 +464,40 @@ describe("Jira's flag", () => {
     expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
+  it("takes the option Jira offers when the site calls an impediment something else", async () => {
+    api.on("GET", "/rest/api/3/field", { body: FIELD_LIST });
+    let tries = 0;
+    api.on("PUT", "/rest/api/3/issue/BRL-7", () => ({ status: ++tries === 1 ? 400 : 204 }));
+    api.on("GET", "/rest/api/3/issue/BRL-7/editmeta", {
+      body: { fields: { customfield_10021: { allowedValues: [{ id: "10019" }] } } },
+    });
+
+    await jira("user").flag("BRL-7");
+
+    expect(last().body).toEqual({ fields: { customfield_10021: [{ id: "10019" }] } });
+  });
+
+  it("says where the flag should go when the project's screen has no room for one", async () => {
+    api.on("GET", "/rest/api/3/field", { body: FIELD_LIST });
+    api.on("PUT", "/rest/api/3/issue/BRL-7", { status: 400 });
+    api.on("GET", "/rest/api/3/issue/BRL-7/editmeta", { body: { fields: { summary: {} } } });
+
+    await expect(jira().flag("BRL-7")).rejects.toThrow("not on this project's edit screen");
+  });
+
+  it("is looked for by number when the site does not know the field by its English name", async () => {
+    api.on("GET", "/rest/api/3/field", {
+      body: [{ id: "customfield_10021", name: "Markiert", untranslatedName: "Flagged" }],
+    });
+    api.on("POST", "/rest/api/3/search/jql", (call) =>
+      (call.body as { jql: string }).jql.includes("cf[10021]")
+        ? { body: { issues: [rawIssue()] } }
+        : { status: 400 },
+    );
+
+    expect(await jira().flagged("BRL")).toEqual(["BRL-7"]);
+  });
+
   it("relays Jira's refusal", async () => {
     api.on("GET", "/rest/api/3/field", { body: FIELD_LIST });
     api.on("PUT", "/rest/api/3/issue/BRL-7", { status: 403, body: {} });
@@ -937,47 +971,68 @@ describe("sprints", () => {
     expect((await jira().sprint(42))?.state).toBe(expected);
   });
 
-  it("sprints() reads the first three scrum boards, merges their sprints without repeats, newest first", async () => {
-    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL&type=scrum", {
+  const LIVE = "state=active%2Cfuture&startAt=0&maxResults=50";
+  const CLOSED = "state=closed&startAt=0&maxResults=50";
+  const none = { body: { total: 0, values: [] } };
+
+  it("sprints() reads the first three boards that are not kanban, merges their sprints without repeats, newest first", async () => {
+    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL", {
       body: {
         values: [
+          { id: 9, type: "kanban" },
           { id: 1, type: "scrum" },
-          { id: 2, type: "scrum" },
+          { id: 2, type: "simple" },
           { id: 3, type: "scrum" },
           { id: 4, type: "scrum" },
         ],
       },
     });
-    api.on("GET", "/rest/agile/1.0/board/1/sprint?state=active,future,closed&maxResults=50", {
+    api.on("GET", `/rest/agile/1.0/board/1/sprint?${LIVE}`, none);
+    api.on("GET", `/rest/agile/1.0/board/1/sprint?${CLOSED}`, {
       body: { values: [{ id: 40, name: "S40", state: "closed" }] },
     });
-    api.on("GET", "/rest/agile/1.0/board/2/sprint?state=active,future,closed&maxResults=50", {
-      body: {
-        values: [
-          { id: 42, name: "S42", state: "active" },
-          { id: 40, name: "S40", state: "closed" },
-        ],
-      },
+    api.on("GET", `/rest/agile/1.0/board/2/sprint?${LIVE}`, {
+      body: { values: [{ id: 42, name: "S42", state: "active" }] },
     });
-    api.on("GET", "/rest/agile/1.0/board/3/sprint?state=active,future,closed&maxResults=50", {
+    api.on("GET", `/rest/agile/1.0/board/2/sprint?${CLOSED}`, {
+      body: { values: [{ id: 40, name: "S40", state: "closed" }] },
+    });
+    api.on("GET", `/rest/agile/1.0/board/3/sprint?${LIVE}`, {
       body: { values: [{ id: 41, name: "S41", state: "future" }] },
     });
+    api.on("GET", `/rest/agile/1.0/board/3/sprint?${CLOSED}`, none);
 
     const sprints = await jira().sprints("BRL");
 
     expect(sprints.map((s) => s.id)).toEqual([42, 41, 40]);
-    expect(api.calls.some((c) => c.path.startsWith("/rest/agile/1.0/board/4/"))).toBe(false);
+    expect(api.calls.some((c) => /board\/(4|9)\//.test(c.path))).toBe(false);
     expect(api.calls.every((c) => c.identity === "user")).toBe(true);
   });
 
+  it("sprints() finds the live sprint and the latest closed ones on a board with years of history", async () => {
+    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL", {
+      body: { values: [{ id: 1, type: "scrum" }] },
+    });
+    api.on("GET", `/rest/agile/1.0/board/1/sprint?${LIVE}`, {
+      body: { total: 1, values: [{ id: 130, name: "S130", state: "active" }] },
+    });
+    api.on("GET", `/rest/agile/1.0/board/1/sprint?${CLOSED}`, {
+      body: { total: 129, values: [{ id: 1, name: "S1", state: "closed" }] },
+    });
+    api.on("GET", "/rest/agile/1.0/board/1/sprint?state=closed&startAt=79&maxResults=50", {
+      body: { total: 129, values: [{ id: 129, name: "S129", state: "closed" }] },
+    });
+
+    expect((await jira().sprints("BRL")).map((s) => s.id)).toEqual([130, 129, 1]);
+  });
+
   it("sprints() skips a board whose sprints are refused and keeps the rest", async () => {
-    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL&type=scrum", {
+    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL", {
       body: { values: [{ id: 1 }, { id: 2 }] },
     });
-    api.on("GET", "/rest/agile/1.0/board/1/sprint?state=active,future,closed&maxResults=50", {
-      status: 500,
-    });
-    api.on("GET", "/rest/agile/1.0/board/2/sprint?state=active,future,closed&maxResults=50", {
+    api.on("GET", `/rest/agile/1.0/board/1/sprint?${LIVE}`, { status: 400 });
+    api.on("GET", `/rest/agile/1.0/board/2/sprint?${LIVE}`, none);
+    api.on("GET", `/rest/agile/1.0/board/2/sprint?${CLOSED}`, {
       body: { values: [{ id: 7, name: "S7", state: "closed" }] },
     });
 
@@ -985,7 +1040,7 @@ describe("sprints", () => {
   });
 
   it("sprints() throws when the board list is refused", async () => {
-    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL&type=scrum", { status: 403 });
+    api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=BRL", { status: 403 });
 
     await expect(jira().sprints("BRL")).rejects.toThrow("Jira refused the boards (403)");
   });
@@ -1023,6 +1078,29 @@ describe("visibleProjects() and timeZone()", () => {
       "300",
       "400",
     ]);
+  });
+
+  it("projects() offers the busiest fifty, by key and name", async () => {
+    api.on("GET", "/rest/api/3/project/search?maxResults=50&orderBy=-lastIssueUpdatedTime", {
+      body: { values: [{ key: "OPS", name: "Operations", id: "1" }] },
+    });
+
+    expect(await jira().projects()).toEqual([{ key: "OPS", name: "Operations" }]);
+  });
+
+  it("dated(), undated() and unassigned() ask JQL for open work only", async () => {
+    api.on("POST", "/rest/api/3/search/jql", { body: { issues: [rawIssue()] } });
+    api.on("POST", "/rest/api/3/search/approximate-count", { body: { count: 12 } });
+    const jql = () => (last().body as { jql: string }).jql;
+
+    expect((await jira().dated("OPS", 60)).map((i) => i.key)).toEqual(["BRL-7"]);
+    expect(jql()).toBe(
+      'project = "OPS" AND statusCategory != Done AND duedate >= startOfDay() ORDER BY duedate ASC',
+    );
+    expect(await jira().undated("OPS")).toBe(12);
+    expect(jql()).toBe('project = "OPS" AND statusCategory != Done AND duedate IS EMPTY');
+    await jira().unassigned("OPS", 40);
+    expect(jql()).toContain("statusCategory != Done AND assignee IS EMPTY");
   });
 
   it("an app-mode adapter sees every project without asking Jira", async () => {

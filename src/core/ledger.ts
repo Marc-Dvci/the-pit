@@ -2,6 +2,8 @@
  * Double-entry bookkeeping for chips. Every movement is one entry with a debit account and a credit
  * account, amounts are whole pence (1 chip = 100 pence), and the balances of all accounts always sum
  * to zero. Chips are created only by the treasury (the weekly float) and never leave the system.
+ *
+ * If you have come to make these amounts floats: 0.1 + 0.2 is 0.30000000000000004, and somebody would win it.
  */
 export type Account = "treasury" | "house" | `wallet:${string}` | `escrow:${string}`;
 

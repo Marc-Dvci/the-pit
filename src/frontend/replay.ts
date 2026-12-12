@@ -93,7 +93,8 @@ export async function replayCall<T>(
   issueKey?: string,
 ): Promise<T> {
   if (!state) await boot();
-  if (method === "demo-status") return { state: { step: 6, projectKey: "BRL" }, steps: [] } as T;
+  if (method === "demo-status")
+    return { state: { step: 6, projectKey: "BRL" }, steps: [], own: 0 } as T;
   const { pit: p, jira } = pit();
   const out = (await dispatch(p, jira, { accountId: YOU.accountId }, method, args, issueKey)) as T;
   save();

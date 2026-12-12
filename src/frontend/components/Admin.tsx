@@ -1,11 +1,14 @@
 import { useState } from "react";
 import type { Settings } from "../../app/ports";
 import { call, isForge } from "../api";
+import { OpenShop } from "./Opener";
 import { Busy, useLive } from "./ui";
 
 type Status = {
   state: { step: number; projectKey: string; loadedAt?: string } | null;
   steps: readonly string[];
+  /** Books the team has open on its own projects. */
+  own: number;
 };
 
 /** Get started: load the demo company, choose where books open by themselves, run the sweep. */
@@ -18,6 +21,22 @@ export function Admin() {
   const [err, setErr] = useState<string | null>(null);
   const [auto, setAuto] = useState<string | null>(null);
   const [zombie, setZombie] = useState<string | null>(null);
+  const [shutting, setShutting] = useState<"no" | "sure" | "busy">("no");
+
+  async function shut() {
+    setShutting("busy");
+    setErr(null);
+    try {
+      while (!(await call<{ finished: boolean }>("clear-shop")).finished);
+      setMsg("The shop is empty. You could hear a chip drop, if there were any.");
+      await reload();
+      await reloadStatus();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setShutting("no");
+    }
+  }
 
   async function loadDemo() {
     setErr(null);
@@ -62,6 +81,18 @@ export function Admin() {
 
       <div className="section">
         <h2>
+          Your own work<span className="hand">the reason anyone is here</span>
+        </h2>
+        <p>
+          Every open work item with a due date gets a book, with the next dated releases and the
+          running sprint. Work in the sprint with no date of its own closes when the sprint does.
+          New work joins as it is dated.
+        </p>
+        <OpenShop onOpened={() => void reload()} />
+      </div>
+
+      <div className="section">
+        <h2>
           The demo company<span className="hand">Brolly: umbrellas, delivered before it rains</span>
         </h2>
         <p>
@@ -83,6 +114,12 @@ export function Admin() {
             </button>
           </div>
         )}
+        {status.own > 0 && (
+          <p className="muted">
+            This starts the shop afresh: the {status.own} {status.own === 1 ? "book" : "books"} on
+            your own work, and everybody's chips, go with it. Jira keeps its tickets.
+          </p>
+        )}
         {status.state?.loadedAt && <p className="muted">Loaded into {status.state.projectKey}.</p>}
         {running && (
           <p className="empty" role="status">
@@ -94,7 +131,7 @@ export function Admin() {
       <div className="section">
         <h2>House rules</h2>
         <div className="field">
-          <label htmlFor="auto">Open a book on every work item with a due date in projects</label>
+          <label htmlFor="auto">Keep opening books on new dated work in projects</label>
           <input
             id="auto"
             value={auto ?? settings.autoProjects.join(", ")}
@@ -155,6 +192,34 @@ export function Admin() {
           Run the hourly sweep now
         </button>
       </div>
+
+      {isForge && (
+        <div className="section">
+          <h2>Shut the shop</h2>
+          <p className="muted">
+            Clears every book, wallet and house rule, the demo team included, and rubs the odds off
+            the work items. Jira keeps its tickets.
+          </p>
+          {shutting === "sure" ? (
+            <div className="actions" style={{ justifyContent: "flex-start" }}>
+              <button className="chalk-btn lay" onClick={() => void shut()}>
+                Yes, every chip
+              </button>
+              <button className="chalk-btn" onClick={() => setShutting("no")}>
+                Never mind
+              </button>
+            </div>
+          ) : (
+            <button
+              className="chalk-btn"
+              disabled={shutting === "busy"}
+              onClick={() => setShutting("sure")}
+            >
+              {shutting === "busy" ? "Sweeping up…" : "Shut the shop"}
+            </button>
+          )}
+        </div>
+      )}
       {msg && (
         <p className="ok-line" role="status">
           {msg}

@@ -104,7 +104,42 @@ describe("who to ask", () => {
   });
 
   it("starts with the assignee when nobody has put chips behind the doubt", () => {
-    expect(page([story()]).chase[0]!.ask).toContain("Start with the assignee");
+    expect(page([story({ assignee: "Aoife" })]).chase[0]!.ask).toBe(
+      "Nobody has bet against it yet. Ask Aoife, whose name is on it.",
+    );
+  });
+
+  it("points out that nobody is assigned, when nobody is", () => {
+    expect(page([story()]).chase[0]!.ask).toContain("Those may be related.");
+  });
+});
+
+describe("the first edition, before anyone has bet", () => {
+  const quiet = story({ untraded: true, first: 0.4, price: 0.4, clive: 0.4, spark: [0.4, 0.4] });
+
+  it("gives the price to Clive, not to a room that has said nothing", () => {
+    const p = page([quiet]);
+    expect(p.lead!.headline).toBe("Ticket late, says man who has never met it");
+    expect(p.lead!.standfirst).toBe(
+      "Clive opens it at 40%. Nobody has argued with him yet, and it shows.",
+    );
+    expect(JSON.stringify(p)).not.toContain("The room says");
+    expect(p.standup).toContain("BRL-7: Clive says 40%, and nobody has argued yet.");
+  });
+
+  it("keeps its head when Clive is keen", () => {
+    expect(headline({ ...quiet, price: 0.8, clive: 0.8 })).toBe("No bets yet. Ticket calm");
+  });
+
+  it("says the same on the flag", () => {
+    const text = flagText(quiet, "You");
+    expect(text).toContain("Clive gives this 40%, from past work alone, and nobody in the room");
+    expect(text).not.toContain("against Clive's");
+  });
+
+  it("leads with the lowest price when every gap is the same", () => {
+    const calm = story({ ...quiet, name: "BRL-1", issueKey: "BRL-1", price: 0.6, clive: 0.6 });
+    expect(page([calm, quiet]).lead!.issueKey).toBe("BRL-7");
   });
 });
 
@@ -180,10 +215,10 @@ describe("the rest of the page", () => {
     expect(p.corrections[1]).toContain("he is fine");
   });
 
-  it("runs every small ad in three days, then starts again", () => {
-    const days = ["2026-12-14", "2026-12-15", "2026-12-16"].flatMap(smallAds);
-    expect(new Set(days).size).toBe(9);
-    expect(smallAds("2026-12-17")).toEqual(smallAds("2026-12-14"));
+  it("runs every small ad in four days, then starts again", () => {
+    const days = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"].flatMap(smallAds);
+    expect(new Set(days).size).toBe(12);
+    expect(smallAds("2026-12-18")).toEqual(smallAds("2026-12-14"));
   });
 
   it("numbers the edition from the day the first book opened", () => {

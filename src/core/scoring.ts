@@ -2,7 +2,8 @@
  * The form guide ranks forecasters by calibration, not by wealth. Each trader's belief on a book is
  * the market price straight after their last trade on it; once the book settles, the Brier score
  * Σ (p_i − o_i)² measures how far that belief was from what happened (0 is perfect, 2 is as wrong as
- * possible). Agents trade from their own wallets and are ranked on the same table.
+ * possible). Agents trade from their own wallets and are ranked on the same table, with no handicap. None has asked
+ * for one, which is either confidence or a missing capability.
  */
 import type { Market, Position, TraderKind, Wallet } from "./model";
 import { exposure } from "./trade";

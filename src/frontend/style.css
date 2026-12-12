@@ -2375,3 +2375,58 @@ a:focus-visible {
   max-width: none;
   box-shadow: none;
 }
+
+/* What chips are worth, opening a real project, naming rights. */
+.worth {
+  margin: 14px 0 4px;
+  padding: 16px 20px;
+  border-left: 4px solid var(--gold);
+  background: rgba(246, 244, 238, 0.06);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 22px;
+  align-items: start;
+}
+.worth p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.worth strong {
+  color: var(--gold);
+}
+.worth-btn {
+  display: block;
+  margin: 2px 0 8px auto;
+}
+.opener {
+  margin-top: 22px;
+  border-top: 1px solid var(--board-line);
+  padding-top: 12px;
+}
+.opener summary {
+  cursor: pointer;
+  font-family: var(--sign);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.opener h3 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+.field input.wide {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.naming {
+  margin-bottom: 18px;
+  padding-left: 16px;
+  border-left: 4px solid var(--gold);
+}
+@media (max-width: 900px) {
+  .worth {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

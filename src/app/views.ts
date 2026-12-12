@@ -25,6 +25,7 @@ export type MarketCard = {
   issueKey?: string;
   summary?: string;
   projectKey?: string;
+  versionId?: string;
   versionName?: string;
   sprintName?: string;
   closesAt: string;
@@ -58,6 +59,7 @@ export function card(m: Market, status?: string): MarketCard {
     issueKey: m.subject.issueKey,
     summary: m.subject.summary,
     projectKey: m.subject.projectKey,
+    versionId: m.subject.versionId,
     versionName: m.subject.versionName,
     sprintName: m.subject.sprintName,
     closesAt: m.closesAt,
@@ -71,7 +73,11 @@ export function card(m: Market, status?: string): MarketCard {
     })),
     inside: {
       ...inside,
-      line: insideViewLine(inside.points, m.outcomes[inside.outcome]?.label ?? ""),
+      line: insideViewLine(
+        inside.points,
+        m.outcomes[inside.outcome]?.label ?? "",
+        remarks(inside.points, m.trades === 0)[0],
+      ),
     },
     call:
       m.outcomes.length === 2 && m.status === "open"
@@ -93,7 +99,7 @@ export function card(m: Market, status?: string): MarketCard {
 export function varied(cards: MarketCard[]): MarketCard[] {
   const turns = new Map<readonly string[], number>();
   return cards.map((c) => {
-    const lines = remarks(c.inside.points);
+    const lines = remarks(c.inside.points, c.trades === 0);
     const turn = turns.get(lines) ?? 0;
     turns.set(lines, turn + 1);
     const label = c.outcomes[c.inside.outcome]?.label ?? "";

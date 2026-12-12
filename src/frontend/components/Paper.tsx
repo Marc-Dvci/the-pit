@@ -246,9 +246,11 @@ function PaperChart({ lead }: { lead: Lead }) {
       <text x={W - 70} y={y(last) + 11} className="n" fill="var(--paper-red)">
         {lead.percent}%
       </text>
-      <text x={W - 70} y={y(lead.house) + 8} className="n small" fill="currentColor">
-        {lead.clive}%
-      </text>
+      {Math.abs(lead.percent - lead.clive) > 12 && (
+        <text x={W - 70} y={y(lead.house) + 8} className="n small" fill="currentColor">
+          {lead.clive}%
+        </text>
+      )}
     </svg>
   );
 }

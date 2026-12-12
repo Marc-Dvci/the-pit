@@ -113,6 +113,26 @@ describe("Read the form guide", () => {
     const r = await run(actions.formAction, { limit: 2 });
     expect(r.table.map((x: any) => x.name)).toEqual(["Priya", "Tom"]);
     expect(r.namingRights).toBe("demo:priya");
+    expect(r.you).toBe("You are not on this table yet. Chips are free, and talk is not evidence.");
+  });
+
+  it("tells an agent with chips down where it stands", async () => {
+    await run(actions.betAction, { issueKey: "BRL-4", side: "lay", chips: 10 });
+    const r = await run(actions.formAction);
+    expect(r.you).toMatch(/^You are \d+ of \d+ on this table\./);
+  });
+});
+
+describe("the odds on Clive", () => {
+  it("are declined, on the grounds of inside information", async () => {
+    const r = await run(actions.quoteAction, { issueKey: "clive-1" });
+    expect(r.clive).toContain("inside information");
+  });
+
+  it("give way to a real work item of that name", async () => {
+    world.issues.push({ ...world.issues[0]!, id: "99", key: "CLIVE-1", dueDate: null });
+    const r = await run(actions.quoteAction, { issueKey: "CLIVE-1" });
+    expect(r.message).toBe("There is no book on CLIVE-1 yet.");
   });
 });
 

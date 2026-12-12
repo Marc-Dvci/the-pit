@@ -266,7 +266,7 @@ describe("the zombie sweep", () => {
     expect(isZombie(ever({ book: openBook([0.4, 0.6], 100) }), NOW)).toBe(false);
   });
 
-  it("proposes closing with dignity", () => {
-    expect(zombieComment(ever())).toContain("closing it with dignity");
+  it("proposes closing, with dignity", () => {
+    expect(zombieComment(ever())).toContain("closing it, with dignity");
   });
 });

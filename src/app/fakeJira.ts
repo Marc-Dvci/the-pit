@@ -163,6 +163,33 @@ export class FakeJira implements JiraPort {
         .slice(0, 200),
     );
   }
+  async dated(projectKey: string, max: number) {
+    const today = dayIn(this.clock(), this.world.timeZone);
+    return structuredClone(
+      this.world.issues
+        .filter(
+          (i) =>
+            i.projectKey === projectKey &&
+            i.statusCategory !== "done" &&
+            i.dueDate &&
+            i.dueDate >= today,
+        )
+        .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
+        .slice(0, max),
+    );
+  }
+  async undated(projectKey: string) {
+    return this.world.issues.filter(
+      (i) => i.projectKey === projectKey && i.statusCategory !== "done" && !i.dueDate,
+    ).length;
+  }
+  async unassigned(projectKey: string, max: number) {
+    return structuredClone(
+      this.world.issues
+        .filter((i) => i.projectKey === projectKey && i.statusCategory !== "done" && !i.assigneeId)
+        .slice(0, max),
+    );
+  }
   async inVersion(versionId: string) {
     return structuredClone(
       this.world.issues.filter((i) => i.fixVersions.some((v) => v.id === versionId)),
@@ -256,6 +283,12 @@ export class FakeJira implements JiraPort {
   }
   async visibleProjects() {
     return "all" as const;
+  }
+  async projects() {
+    return [...new Set(this.world.issues.map((i) => i.projectKey))].map((key) => ({
+      key,
+      name: key,
+    }));
   }
   async timeZone() {
     return this.world.timeZone;

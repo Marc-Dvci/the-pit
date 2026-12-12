@@ -6,6 +6,7 @@ import { Busy, chips, useLive } from "./ui";
 /** Sprint planning as a draft: sealed bids for order, one ban each, then picks in snake order. */
 export function DraftRoom({ projectKey: initial }: { projectKey: string }) {
   const [projectKey, setProjectKey] = useState(initial);
+  const [typed, setTyped] = useState("");
   const [bid, setBid] = useState(30);
   const [err, setErr] = useState<string | null>(null);
   const {
@@ -37,14 +38,27 @@ export function DraftRoom({ projectKey: initial }: { projectKey: string }) {
   if (!projectKey)
     return (
       <div className="section">
-        <div className="field">
+        <h2>
+          Draft room<span className="hand">sprint planning, with a pick and ban</span>
+        </h2>
+        <form
+          className="field"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setProjectKey(typed.trim().toUpperCase());
+          }}
+        >
           <label htmlFor="dp">Project key</label>
           <input
             id="dp"
-            onBlur={(e) => setProjectKey(e.target.value.trim().toUpperCase())}
-            placeholder="BRL"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder="OPS"
           />
-        </div>
+          <button className="chalk-btn solid" disabled={!typed.trim()}>
+            To the draft room
+          </button>
+        </form>
       </div>
     );
   if (draft === null && !err)

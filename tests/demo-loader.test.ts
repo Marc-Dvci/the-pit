@@ -1,0 +1,92 @@
+/** The demo loader's first questions to a Jira site, and the lock on the back office door. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryStore } from "../src/app/memory";
+import { market } from "./fixtures";
+
+const api = await vi.hoisted(async () => {
+  const { ApiFake } = await import("./forge-fakes");
+  const real = await vi.importActual<typeof import("@forge/api")>("@forge/api");
+  return new ApiFake(real.route);
+});
+const kv = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@forge/api", () => api.module());
+vi.mock("@forge/kvs", () => ({
+  kvs: {
+    get: async (k: string) => kv.get(k),
+    set: async (k: string, v: unknown) => void kv.set(k, v),
+  },
+}));
+
+const { clearShop, demoStart, demoStatus, demoStep } = await import("../src/forge/demoLoader");
+const you = { accountId: "acc-1" };
+const TYPES = ["Epic", "Task", "Story", "Bug"].map((name, i) => ({
+  id: String(i),
+  name,
+  subtask: false,
+}));
+const sprintsOf = (id: number) => `/rest/agile/1.0/board/${id}/sprint?state=active,future`;
+let store: MemoryStore;
+
+beforeEach(async () => {
+  api.reset();
+  kv.clear();
+  store = new MemoryStore();
+  api.on("GET", "/rest/api/3/project/TRY", { body: { id: "1", key: "TRY", issueTypes: TYPES } });
+  api.on("GET", "/rest/api/3/myself", { body: { timeZone: "Europe/Paris" } });
+  await demoStart("try");
+});
+
+const boards = (...values: { id: number; type: string }[]) =>
+  api.on("GET", "/rest/agile/1.0/board?projectKeyOrId=TRY", { body: { values } });
+
+describe("checking the project", () => {
+  it("takes a team-managed Scrum project, whose board calls itself simple", async () => {
+    boards({ id: 70, type: "simple" });
+    api.on("GET", sprintsOf(70), { body: { values: [] } });
+    const s = await demoStep(store, you);
+    expect(s).toMatchObject({ step: 1, boardId: 70, timeZone: "Europe/Paris" });
+    expect(s.types).toEqual({ Story: "Story", Bug: "Bug", Task: "Task" });
+  });
+
+  it("takes a company-managed Scrum project, past its kanban board", async () => {
+    boards({ id: 5, type: "kanban" }, { id: 71, type: "scrum" });
+    api.on("GET", sprintsOf(71), { body: { values: [] } });
+    expect(await demoStep(store, you)).toMatchObject({ step: 1, boardId: 71 });
+  });
+
+  it("says what to do about a project with no sprints, and stays on the step", async () => {
+    boards({ id: 72, type: "simple" });
+    api.on("GET", sprintsOf(72), { status: 400, body: {} });
+    await expect(demoStep(store, you)).rejects.toThrow("turn on Sprints");
+    expect((await demoStatus(store)).state).toMatchObject({ step: 0 });
+  });
+});
+
+describe("your own books", () => {
+  it("are counted before the demo sweeps them away", async () => {
+    await store.commit({
+      markets: [
+        { value: market({ id: "mine" }), expected: 0 },
+        { value: market({ id: "demo", demo: true }), expected: 0 },
+        { value: market({ id: "over", status: "settled" }), expected: 0 },
+      ],
+    });
+    expect((await demoStatus(store)).own).toBe(1);
+  });
+
+  it("go when the shop shuts, and take their odds off the work items", async () => {
+    api.on("GET", "/rest/api/3/field", {
+      body: [{ id: "customfield_7", schema: { custom: "x/static/pit-odds" } }],
+    });
+    api.on("PUT", "/rest/api/3/app/field/customfield_7/value", { status: 204 });
+    const on = (id: string, oddsWritten?: number) => ({
+      value: market({ id, subject: { issueId: "42", issueKey: "TRY-1" }, oddsWritten }),
+      expected: 0,
+    });
+    await store.commit({ markets: [on("chalked", 33), on("bare")] });
+    expect(await clearShop(store)).toEqual({ finished: true });
+    expect(await store.markets()).toEqual([]);
+    const puts = api.calls.filter((c) => c.method === "PUT");
+    expect(puts.map((c) => c.body)).toEqual([{ updates: [{ issueIds: [42], value: null }] }]);
+  });
+});

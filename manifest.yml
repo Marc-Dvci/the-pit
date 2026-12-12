@@ -375,6 +375,7 @@ modules:
       handler: index.onSprint
     - key: sweep
       handler: index.sweep
+      timeoutSeconds: 300
     - key: fn-quote
       handler: index.quoteAction
     - key: fn-bet

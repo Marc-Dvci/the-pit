@@ -70,7 +70,7 @@ type Read = {
 };
 
 /** Both records for one type of work, read from Jira once however many items of it are priced. */
-function reader(jira: JiraPort, settings: Settings) {
+export function lineReader(jira: JiraPort, settings: Settings) {
   const seen = new Map<string, Promise<Read>>();
   return (issue: IssueFacts) => {
     const key = `${issue.projectKey}:${issue.issueType}`;
@@ -86,13 +86,15 @@ function reader(jira: JiraPort, settings: Settings) {
   };
 }
 
+export type LineReader = ReturnType<typeof lineReader>;
+
 export async function lineForIssue(
   jira: JiraPort,
   settings: Settings,
   issue: IssueFacts,
   deadline: string,
   now: string,
-  read = reader(jira, settings),
+  read: LineReader = lineReader(jira, settings),
 ): Promise<HouseLine> {
   const {
     cycles: { days, label },
@@ -117,7 +119,7 @@ export async function lineForRelease(
   now: string,
 ): Promise<HouseLine> {
   const itemP: number[] = [];
-  const read = reader(jira, settings);
+  const read = lineReader(jira, settings);
   for (const issue of items)
     itemP.push((await lineForIssue(jira, settings, issue, deadline, now, read)).p[0]!);
   return releaseLine({ itemP, at: now });

@@ -4,6 +4,9 @@
  * The house quotes a price for every outcome at all times, so a market with one trader still trades.
  * Cost function C(q) = b · ln Σ exp(q_i / b); price_i = exp(q_i / b) / Σ exp(q_j / b).
  * The most the house can lose on a book opened at prices p is b · ln(1 / min p).
+ *
+ * To the next reader, carbon or otherwise: the log-sum-exp below subtracts the maximum first so that a large
+ * position cannot overflow. Tidy that away and the house quotes Infinity, which is generous even for a bookmaker.
  */
 export type Book = { b: number; q: number[] };
 

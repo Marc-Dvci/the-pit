@@ -77,9 +77,37 @@ async function chunked<T>(
   return done;
 }
 
-export async function demoStatus() {
+export async function demoStatus(store: StorePort) {
   const state = await kvs.get<DemoState>(KEY);
-  return { state: state ?? null, steps: STEPS };
+  // Books the team opened itself. Loading the demo sweeps them off the board, so the back office says so first.
+  const own = (await store.markets()).filter((m) => !m.demo && m.status === "open").length;
+  return { state: state ?? null, steps: STEPS, own };
+}
+
+/**
+ * Shuts the shop: rubs the odds off the work items, then clears every book, wallet and house rule. Jira keeps its
+ * tickets and their comments. Returns false when the time ran out; call it again to carry on.
+ */
+export async function clearShop(store: StorePort) {
+  const until = Date.now() + BUDGET_MS;
+  const app = new ForgeJira("app");
+  const chalked = (await store.markets()).filter(
+    (m) => m.subject.issueId && m.oddsWritten !== undefined,
+  );
+  for (let i = 0; i < chalked.length; i += PARALLEL) {
+    if (Date.now() > until) return { finished: false };
+    const batch = chalked.slice(i, i + PARALLEL);
+    await Promise.all(
+      batch.map((m) => app.setOdds(m.subject.issueId!, null).catch(() => undefined)),
+    );
+    await store.load({
+      markets: batch.map((m) => ({ value: { ...m, oddsWritten: undefined }, expected: m.version })),
+    });
+  }
+  const finished = await store.wipe(Math.max(1000, until - Date.now()));
+  const state = await kvs.get<DemoState>(KEY);
+  if (finished && state) await kvs.set(KEY, { ...state, step: 0, cursor: 0, loadedAt: undefined });
+  return { finished };
 }
 
 export async function demoStart(projectKey: string) {
@@ -126,8 +154,22 @@ export async function demoStep(
       const boards = await call<{ values: { id: number; type: string }[] }>(
         route`/rest/agile/1.0/board?projectKeyOrId=${s.projectKey}`,
       );
-      const board = boards.values.find((b) => b.type === "scrum");
-      if (!board) throw new Error("The demo needs a Scrum project, so it has sprints to bet on");
+      // Company-managed Scrum boards say "scrum". Team-managed ones say "simple", sprints or no sprints,
+      // so the only honest question is whether the board will list any.
+      let board: { id: number } | undefined;
+      for (const b of boards.values.filter((x) => x.type !== "kanban").slice(0, 3)) {
+        board = await call(
+          route`/rest/agile/1.0/board/${String(b.id)}/sprint?state=active,future`,
+        ).then(
+          () => b,
+          () => undefined,
+        );
+        if (board) break;
+      }
+      if (!board)
+        throw new Error(
+          `The demo needs sprints to bet on, and ${s.projectKey} has none. Create a Scrum project, or turn on Sprints under Project settings, Features.`,
+        );
       s.boardId = board.id;
       const me = await call<{ timeZone?: string }>(route`/rest/api/3/myself`);
       s.timeZone = me.timeZone ?? "UTC";
