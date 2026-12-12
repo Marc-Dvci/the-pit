@@ -76,7 +76,8 @@
       "clive": 0.219,
       "cycleTimesOnly": 0.2675,
       "dueDateTakenAtItsWord": 0.6303,
-      "coin": 0.25
+      "coin": 0.25,
+      "averageWithHindsight": 0.233
     },
     "ranking": {
       "clive": 0.6558,

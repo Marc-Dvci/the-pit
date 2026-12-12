@@ -40,6 +40,9 @@ describe("Clive on real tickets he had not seen", () => {
     expect(brier(clive)).toBeLessThan(brier(() => 0.5));
     expect(brier(clive)).toBeLessThan(brier((r) => weighed(r.cycle)));
     expect(brier(() => 1)).toBeGreaterThan(0.6);
+    const average = rows.reduce((s, r) => s + r.landed, 0) / rows.length;
+    expect(brier(() => average)).toBeCloseTo(report.clive.brier.averageWithHindsight!, 3);
+    expect(brier(clive)).toBeLessThan(brier(() => average));
   });
 
   it("means what he says: from 10% to 70%, each band lands within eight points of its price", () => {

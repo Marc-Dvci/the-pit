@@ -68,4 +68,6 @@ The second `pit-paper` had one ticket left to chase, and a stop press:
 }
 ```
 
+Each call opened its own connection: over the four, `initialize` took 122 to 157 ms and `tools/list` 121 to 479 ms.
+
 These are the same numbers the floor, the issue panel, the dashboard gadget and The Bookie in Rovo show on that load.

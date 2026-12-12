@@ -67,13 +67,13 @@ The demo company's numbers on BRL-1, the payment bug, after a fresh load: the ro
 
 A status field is written by the person with the least reason to say late. So it changes last, and whoever runs the release finds out on Friday what the team knew on Monday.
 
-I measured how last. The Public Jira Dataset holds the full change history of 2.7 million work items on 16 public Jiras.[^1] In it, 9,646 tickets were given a first due date between a day and six months ahead. One in three met it. Of the 6,228 that did not, **93% showed nothing in Jira the day before**: no flag, no blocked status, no moved date. A week before, it was the same 93%.
+I measured how last. The Public Jira Dataset holds the full change history of 2.7 million work items on 16 public Jiras.[^1] In it, 9,646 tickets were given a first due date between a day and six months ahead, and 3,418 were done by it. Of the other 6,228, **93% showed nothing in Jira the day before**: no flag, no blocked status, no moved date. A week out, among the 3,799 dated that far ahead, it was the same 93%.
 
 <p align="center">
   <img src="docs/silence.png" width="760" alt="93% of 6,228 tickets that did not meet their first due date showed no warning in Jira the day before: no flag, no blocked status, no moved date. One mark per ticket; 430 in red said something.">
 </p>
 
-A market gives the people closest to the work a reason to say it early, and something easier to say it with than a comment. Siemens ran one inside a software project in 1997, and it called the delay before the official plan did.[^2] Google ran them internally for years; they forecast well and leaned optimistic.[^3] The Pit puts one where the work is, and hires a bookmaker who leans the other way.
+A market gives the people closest to the work an easy way to say it early. Nobody has to stand up and announce "late". They put ten chips on it. Siemens ran one inside a software project in 1997, and it called the delay before the official plan did.[^2] Google ran them internally for years; they forecast well and leaned optimistic.[^3] The Pit puts one where the work is, and hires a bookmaker who leans the other way.
 
 ## How it works
 
@@ -149,8 +149,8 @@ The MCP endpoint, how to connect and a recorded session are in [docs/MCP.md](doc
 3. Insiders are welcome, capped at 150 chips, and filed in public.
 4. Responders do not bet on their own incident. They fix it instead.
 5. Nobody is handed a ticket. A hot potato moves in Jira only when the colleague accepts it.
-6. An agent's bet, and an agent's flag, wait for a person's confirmation.
-7. When the sprint stops, stop. **Take a break** lasts an hour, a day or until the retro, and cannot be cut short, not even by asking nicely.
+6. In Rovo, an agent's bet and an agent's flag wait for a person's confirmation.
+7. When the sprint stops, stop. **Take a break** stops your bets for an hour, a day or until the retro, and cannot be cut short, not even by asking nicely.
 
 ## Evidence
 
@@ -166,6 +166,7 @@ The MCP endpoint, how to connect and a recorded session are in [docs/MCP.md](doc
 |---|---|
 | The due date, taken at its word | 0.630 |
 | A coin | 0.250 |
+| The average of all 4,109, 37%, given to every ticket with hindsight | 0.233 |
 | Clive from cycle times alone, as he first was | 0.268 |
 | **Clive with the record of due dates kept** | **0.219** |
 

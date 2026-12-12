@@ -47,7 +47,8 @@ The one-to-four weight comes from the Public Jira Dataset (2.7 million work item
 Jiras). `scripts/backtest.mjs` opens a book on every ticket when its first due date is set, between a day and six months
 ahead, and gives Clive only what he could have read that day. Projects are split in two by a hash of their name: the
 weight was chosen on one half, and [backtest.json](backtest.json) reports the other. There, on 4,109 tickets, his Brier
-score is 0.219, against 0.268 from cycle times alone and 0.250 for a coin. `tests/heldout.csv` holds what he read on each
+score is 0.219, against 0.268 from cycle times alone, 0.250 for a coin and 0.233 for the average of all of them, known with
+hindsight and given to every ticket. `tests/heldout.csv` holds what he read on each
 ticket and what happened, and the tests re-score him from it.
 
 The **inside view** is the gap, in points,
@@ -96,7 +97,7 @@ An agent acting for an insider is filed the same way.
 
 The floor printed as a tabloid front page, for whoever has to run the stand-up (`src/core/paper.ts`). It is a tab on the
 floor and a gadget for any Jira dashboard, and it is written by rules: every figure comes from a book or from Jira, and
-the same books always print the same page.
+the same books on the same day always print the same page.
 
 | On the page | How it gets there |
 |---|---|

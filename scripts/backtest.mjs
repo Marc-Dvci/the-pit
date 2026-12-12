@@ -270,6 +270,7 @@ const report = {
       cycleTimesOnly: brier((b) => b.cyclesOnly),
       dueDateTakenAtItsWord: brier(() => 1),
       coin: brier(() => 0.5),
+      averageWithHindsight: brier(() => base),
     },
     ranking: { clive: ranking((b) => b.p), cycleTimesOnly: ranking((b) => b.cyclesOnly) },
     bands,
