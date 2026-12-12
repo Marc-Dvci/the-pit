@@ -58,7 +58,7 @@ The demo company's numbers on BRL-1, the payment bug, after a fresh load: the ro
 
 | | |
 |---|---|
-| <img src="docs/flagged.png" width="420" alt="BRL-4 in Jira with its red flag raised and a comment from The Pit: FLAG RAISED by Marc Donovici. The room has this at 33%, against Clive's 47%. Dev, who has worked on it, laid 35 chips against it. Jira says To Do. It was never going to bring this up itself."> | <img src="docs/rovo.png" width="420" alt="The Bookie in Rovo chat, asked what to chase before stand-up: BRL-4 at 33%, ask Dev; BRL-5 at 53%, ask Priya; Brolly 2.8 at 28% to ship on time; and an offer to put a flag on either."> |
+| <img src="docs/flagged.png" width="420" alt="The comment on BRL-4 in Jira, from The Pit: FLAG RAISED by Marc Donovici. The room has this at 33%, against Clive's 47%. Dev, who has worked on it, laid 35 chips against it. Jira says To Do. It was never going to bring this up itself."> | <img src="docs/rovo.png" width="420" alt="The Bookie in Rovo chat, asked what to chase before stand-up: BRL-4 at 33%, ask Dev; BRL-5 at 53%, ask Priya; Brolly 2.8 at 28% to ship on time; and an offer to put a flag on either."> |
 | **One click from the paper.** Jira's own flag goes up, with the odds and who laid it in a comment. | **The Bookie in Rovo.** Ask what to chase before stand-up. It reads you the paper. |
 | <img src="docs/panel.png" width="420" alt="The Pit's panel on the payment-retries bug in Jira: the room at 9/2 (19%) against Clive's 73%, an inside view of minus 54 points, the commentator calling it drifting like a shopping trolley, and a banner saying the room fell below evens 6.1 days before Jira flagged it."> | <img src="docs/win.png" width="420" alt="The winner's screen after the work item reached Done in Jira: a WINNER stamp, the chips paid to the wallet, and Clive's original price."> |
 | **The book on a work item.** The room against Clive, the commentator's call, and the day the room knew. | **Settled by Jira.** Move it to Done and collect. Clive is fine. He would like that known. |
@@ -245,7 +245,7 @@ forge install --site <your-site>.atlassian.net --product jira -e development
 
 Then open **Apps → The Pit → Back office** and load the demo company into the Scrum project. To put the paper on a dashboard, edit the dashboard and add the **The Late Edition** gadget.
 
-**Checks:** `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run coverage`, `npm run test:browser`, `npm run manifest`.
+**Checks:** `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run coverage`, `npm run test:browser`, and `npm run manifest` after a build.
 
 ## Layout
 
