@@ -34,14 +34,23 @@ Clive opens every book from Jira history only (`src/core/house.ts`, `src/app/lin
 
 | Book | Clive's line |
 |---|---|
-| Due date | Of the finished items of the same type that were still open at this one's age, the share that finished in the days left; Laplace-smoothed. An item older than almost all its peers is shaded down 30%. |
+| Due date | Two records on finished work of the same type (or of every type, when there are fewer than eight). One part: of the items that were still open at this one's age, the share that finished in the days left, Laplace-smoothed; an item older than almost all its peers is shaded down 30%. Four parts: the share of the past year's due dates that were kept, smoothed by two kept and two broken. |
 | Release | The product of the due-date lines of the open items on the release |
 | Sprint | How past sprints on the board ended, by share done, smoothed |
 | Count | A Poisson rate from past windows of the same JQL |
 | Incident | Past resolution times of incidents in the project |
 | Zombie watch | How often long-untouched items in the project were ever finished |
 
-No line ever goes below 3% or above 97% while the question is open. The **inside view** is the gap, in points,
+No line ever goes below 3% or above 97% while the question is open.
+
+The one-to-four weight comes from the Public Jira Dataset (2.7 million work items with their change histories, 16 public
+Jiras). `scripts/backtest.mjs` opens a book on every ticket when its first due date is set, between a day and six months
+ahead, and gives Clive only what he could have read that day. Projects are split in two by a hash of their name: the
+weight was chosen on one half, and [backtest.json](backtest.json) reports the other. There, on 4,109 tickets, his Brier
+score is 0.219, against 0.268 from cycle times alone and 0.250 for a coin. `tests/heldout.csv` holds what he read on each
+ticket and what happened, and the tests re-score him from it.
+
+The **inside view** is the gap, in points,
 between the room's price and Clive's line, on the outcome where they disagree most.
 
 ## Settlement
