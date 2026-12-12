@@ -6,7 +6,7 @@ they last saw their results. For the market it stores books on work items, relea
 history, trades, insider filings, bounties, hot potatoes, sprint drafts and the house rules set in the back office.
 
 The Pit reads work items, versions, sprints and changelogs through Jira's REST API as the person using it, so Jira
-permissions apply. It writes to Jira as the app: insider filings and results as comments, the market price in its
+permissions apply. When someone presses **Flag it in Jira**, it raises the flag as that person. It writes to Jira as the app: insider filings and results as comments, the market price in its
 Odds field, assignments that a person has asked for (taking a bounty, accepting a hot potato, a sprint draft pick)
 and a release name chosen with naming rights. Forge Realtime carries book IDs and prices to open screens on the same
 site. The Pit calls no service outside the Atlassian platform.

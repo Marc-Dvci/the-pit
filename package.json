@@ -2,7 +2,7 @@
   "name": "the-pit",
   "version": "1.0.0",
   "private": true,
-  "description": "A play-money prediction market inside Jira: bet on your own delivery, settled by JQL, paid in work privileges.",
+  "description": "A play-money prediction market inside Jira: the team bets on its own work, Jira settles every bet, and the tickets nobody believes in make the morning paper.",
   "author": "Marc Donovici",
   "license": "MIT",
   "type": "module",
