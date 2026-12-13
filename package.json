@@ -1,6 +1,6 @@
 {
   "name": "the-pit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A play-money prediction market inside Jira: the team bets on its own work, Jira settles every bet, and the tickets nobody believes in make the morning paper.",
   "author": "Marc Donovici",
