@@ -587,6 +587,51 @@ describe("flaggedAt()", () => {
     expect(await jira().flaggedAt("BRL-7")).toBe("2026-12-03T10:00:00.000Z");
   });
 
+  it("reads past the first hundred changes, where a busy ticket keeps its current flag", async () => {
+    const at = "/rest/api/3/issue/BRL-7/changelog?maxResults=100";
+    const flag = (created: string, toString: string) => ({
+      created,
+      items: [{ field: "Flagged", toString }],
+    });
+    const edits = Array.from({ length: 99 }, () => ({
+      created: "2026-12-02T10:00:00.000+0000",
+      items: [{ field: "priority", toString: "High" }],
+    }));
+    api.on("GET", at, {
+      body: {
+        ...changelog(flag("2026-12-01T10:00:00.000+0000", "Impediment"), ...edits),
+        isLast: false,
+      },
+    });
+    api.on("GET", `${at}&startAt=100`, {
+      body: {
+        ...changelog(
+          flag("2026-12-12T09:00:00.000+0000", ""),
+          flag("2026-12-13T10:18:52.000+0000", "Impediment"),
+        ),
+        isLast: true,
+      },
+    });
+
+    expect(await jira().flaggedAt("BRL-7")).toBe("2026-12-13T10:18:52.000Z");
+  });
+
+  it("gives null when a later page of the changelog is refused", async () => {
+    const at = "/rest/api/3/issue/BRL-7/changelog?maxResults=100";
+    api.on("GET", at, {
+      body: {
+        ...changelog({
+          created: "2026-12-01T10:00:00.000+0000",
+          items: [{ field: "Flagged", toString: "Impediment" }],
+        }),
+        isLast: false,
+      },
+    });
+    api.on("GET", `${at}&startAt=100`, { status: 429 });
+
+    expect(await jira().flaggedAt("BRL-7")).toBeNull();
+  });
+
   it("dates a flag that was cleared and raised again from when it was raised again", async () => {
     api.on("GET", "/rest/api/3/issue/BRL-7/changelog?maxResults=100", {
       body: changelog(

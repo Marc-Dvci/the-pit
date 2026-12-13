@@ -169,7 +169,8 @@ writes commit together in one transaction under version checks, so two sessions 
 lines that spill past Forge's 25 operations retry in later batches, and the books audit checks the trial balance. The demo loader works in steps of at most 14 seconds and resumes where it stopped, well inside Forge's
 25-second limit. It takes any project with sprints, team-managed or company-managed, whose sprints are empty or already the
 demo's: a project with real work in its sprints is turned away at the door. A reload deletes the comments The Pit posted on the demo work items last time and lowers the flags raised
-from the paper, so the scene starts clean.
+from the paper, so the scene starts clean. It also pins the panel to the demo project: Jira keeps an app's panel off a work
+item until somebody opens it there from **View app actions**, or an admin pins it.
 
 ## The replay
 

@@ -4,7 +4,7 @@
  * trading history played through the real market maker. Running it again restores the same scene on
  * the same work items, so the demo can be replayed.
  */
-import api, { route } from "@forge/api";
+import api, { getAppContext, route } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import { DEMO_ISSUES, seedDemo } from "../app/demo";
 import type { StorePort } from "../app/ports";
@@ -83,6 +83,21 @@ export async function demoStatus(store: StorePort) {
   // Books the team opened itself. Loading the demo sweeps them off the board, so the back office says so first.
   const own = (await store.markets()).filter((m) => !m.demo && m.status === "open").length;
   return { state: state ?? null, steps: STEPS, own };
+}
+
+/**
+ * Puts the book on every work item of the demo project. Jira hides an app's panel on a work item until somebody asks
+ * for it there, unless an admin pins it to the project. If Jira refuses, View app actions on the work item still opens it.
+ */
+async function pinPanel(projectKey: string) {
+  const { appAri, environmentAri } = getAppContext();
+  await call(route`/rest/api/3/forge/panel/action/bulk/async`, {
+    method: "POST",
+    body: {
+      moduleId: `ari:cloud:ecosystem::extension/${appAri.appId}/${environmentAri.environmentId}/static/pit-panel`,
+      projectList: [{ projectIdOrKey: projectKey, action: "PIN" }],
+    },
+  });
 }
 
 /** Rubs the odds off the work items of these books. Returns false when the time ran out. */
@@ -193,6 +208,7 @@ export async function demoStep(
         );
       const me = await call<{ timeZone?: string }>(route`/rest/api/3/myself`);
       s.timeZone = me.timeZone ?? "UTC";
+      await pinPanel(s.projectKey).catch(() => undefined);
       break;
     }
     case 1: {

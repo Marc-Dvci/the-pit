@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Marc-Dvci/the-pit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Marc-Dvci/the-pit/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/Marc-Dvci/the-pit/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Marc-Dvci/the-pit/actions/workflows/codeql.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-713%20unit%20%2B%2029%20browser-1f7a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-718%20unit%20%2B%2029%20browser-1f7a45">
   <img alt="Engine coverage" src="https://img.shields.io/badge/engine%20coverage-99.5%25%20lines-1f7a45">
   <img alt="axe" src="https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-1f7a45">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
@@ -131,6 +131,8 @@ One privilege is not for sale: the best forecaster by Brier score names the next
 
 Press **Open the books** on the floor or in the back office and choose a project. Every open work item with a due date gets a book, with the next dated releases and the running sprint; work in the sprint with no date of its own closes when the sprint does. Clive sets the opening prices from what your team has finished before. He will try to be kind.
 
+To see the book on a work item, press **View app actions** under its title, then **The Pit**. Jira keeps it there from then on. In the demo project it is already open on every one.
+
 After that, new work joins as it is dated, triggers settle it, and the hourly sweep opens a watch on anything untouched for 60 days. **Open another book** takes any question JQL can answer. **Shut the shop** in the back office clears every book and chip, and leaves your tickets as they were.
 
 More detail, including accumulators, the draft and the ledger: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
@@ -200,7 +202,7 @@ When he says about one in four, it lands one time in four: 659 tickets priced at
 
 | What | Result | How to reproduce |
 |---|---|---|
-| Unit and integration tests, random order | 713 pass | `npm test` |
+| Unit and integration tests, random order | 718 pass | `npm test` |
 | Browser tests on the replay, with axe-core WCAG 2.1 A and AA | 29 pass; seven screens with 0 violations | `npm run test:browser` |
 | Coverage | engine (`src/core`) 99.5% lines, 91.9% branches; engine and service 95.7% lines, 85.5% branches | `npm run coverage` |
 | Ledger | every service test flow ends with the books balanced to the penny | `npm test -- service engagement` |
@@ -260,7 +262,7 @@ npm run dev          # http://127.0.0.1:4190/#/floor
 docker compose up --build      # http://127.0.0.1:8080/#/floor
 ```
 
-**The Forge app on your own site** (Forge CLI, a Jira site):
+**The Forge app on your own site** (Forge CLI 16, a Jira site):
 
 ```
 npm ci

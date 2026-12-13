@@ -4,6 +4,10 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  rovo:
+    tag: thepit
+    description: Read Jira delivery odds, spot at-risk work, and flag items for follow-up.
+    keywords: [jira, delivery-risk, forecasting]
   storage:
     entities:
       - name: market

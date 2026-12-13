@@ -184,16 +184,23 @@ export class ForgeJira implements JiraPort {
   }
 
   async flaggedAt(key: string) {
-    const res = await this.reader.requestJira(
-      route`/rest/api/3/issue/${key}/changelog?maxResults=100`,
-    );
-    if (!res.ok) return null;
-    const page = (await res.json()) as {
-      values?: { created: string; items: { field: string; toString?: string | null }[] }[];
-    };
+    type Change = { created: string; items: { field: string; toString?: string | null }[] };
+    const changes: Change[] = [];
+    // Jira lists the oldest changes first, a hundred at a time, and the current flag is among the newest.
+    for (let startAt = 0; startAt < 5000; startAt += 100) {
+      const res = await this.reader.requestJira(
+        startAt
+          ? route`/rest/api/3/issue/${key}/changelog?maxResults=100&startAt=${String(startAt)}`
+          : route`/rest/api/3/issue/${key}/changelog?maxResults=100`,
+      );
+      if (!res.ok) return null;
+      const page = (await res.json()) as { values?: Change[]; isLast?: boolean };
+      changes.push(...(page.values ?? []));
+      if (page.isLast !== false) break;
+    }
     // The first time anyone said so, in the most recent spell of flags: a cleared flag ends a spell,
     // so a flag raised again later dates from when it was raised again.
-    const events = (page.values ?? [])
+    const events = changes
       .map((h) => ({
         at: new Date(h.created).toISOString(),
         flag: h.items.some(

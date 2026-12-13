@@ -538,6 +538,10 @@ export class ApiFake {
     return {
       default: { asUser: () => this.identity("user"), asApp: () => this.identity("app") },
       route: this.route,
+      getAppContext: () => ({
+        appAri: { appId: "app-1" },
+        environmentAri: { environmentId: "env-1" },
+      }),
     };
   }
 }

@@ -75,6 +75,42 @@ describe("checking the project", () => {
   });
 });
 
+describe("the book on every work item", () => {
+  const PIN = "/rest/api/3/forge/panel/action/bulk/async";
+  const empty = () => {
+    boards({ id: 70, type: "simple" });
+    api.on("GET", sprintsOf(70), { body: { values: [] } });
+  };
+
+  it("pins the panel to the demo project, as the admin loading it", async () => {
+    empty();
+    api.on("POST", PIN, { status: 202, body: { taskId: "1" } });
+    await demoStep(store, you);
+    const pins = api.calls.filter((c) => c.path === PIN);
+    expect(pins).toHaveLength(1);
+    expect(pins[0]).toMatchObject({
+      identity: "user",
+      body: {
+        moduleId: "ari:cloud:ecosystem::extension/app-1/env-1/static/pit-panel",
+        projectList: [{ projectIdOrKey: "TRY", action: "PIN" }],
+      },
+    });
+  });
+
+  it("carries on when Jira will not pin it", async () => {
+    empty();
+    api.on("POST", PIN, { status: 403, body: {} });
+    expect(await demoStep(store, you)).toMatchObject({ step: 1 });
+  });
+
+  it("is left alone on a project the demo refuses", async () => {
+    empty();
+    theirs = [{ key: "TRY-7" }];
+    await expect(demoStep(store, you)).rejects.toThrow("real work");
+    expect(api.calls.filter((c) => c.path === PIN)).toEqual([]);
+  });
+});
+
 describe("your own books", () => {
   it("are counted before the demo sweeps them away", async () => {
     await store.commit({
